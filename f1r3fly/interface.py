@@ -1,4 +1,5 @@
 from abc import ABC
+from typing import Optional
 
 from .crypto import PrivateKey
 
@@ -8,16 +9,16 @@ from .crypto import PrivateKey
 class APIClient(ABC):
     def deploy(self, key: PrivateKey,
                term: str,
-               phlo_price: int | None,
-               phlo_limit: int,
+               phlo_price: Optional[int],
+               phlo_limit: Optional[int],
                valid_after_block_no: int,
                timestamp_millis: int) -> str:
         raise NotImplementedError()
 
     def deploy_with_vabn_filled(self, key: PrivateKey,
                                 term: str,
-                                phlo_price: int | None,
-                                phlo_limit: int,
+                                phlo_price: Optional[int],
+                                phlo_limit: Optional[int],
                                 timestamp_millis: int) -> str:
         raise NotImplementedError()
 

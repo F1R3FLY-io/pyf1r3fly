@@ -151,14 +151,42 @@ def test_deploy_rejects_price_below_validator_minimum() -> None:
     assert service.deploys == []
 
 
-def test_deploy_caps_limit_at_validator_maximum() -> None:
+def test_deploy_caps_default_limit_at_validator_maximum() -> None:
     service = StubDeployService(min_phlo_price='1', max_phlo_limit=20_000_000)
     with deploy_service(service) as (server, port), \
             F1r3flyClient(TEST_HOST, port) as client:
-        client.deploy(key, '@0!(1)', phlo_price=1, phlo_limit=100_000_000)
+        client.deploy(key, '@0!(1)', phlo_price=1, default_phlo_limit=100_000_000)
 
     assert token_amount.decode(service.deploys[0].phloPrice) == 1
     assert service.deploys[0].phloLimit == 20_000_000
+
+
+def test_deploy_rejects_explicit_limit_above_validator_maximum() -> None:
+    service = StubDeployService(min_phlo_price='1', max_phlo_limit=20_000_000)
+    with deploy_service(service) as (server, port), \
+            F1r3flyClient(TEST_HOST, port) as client:
+        with pytest.raises(ValueError, match='above the validator maximum of 20000000'):
+            client.deploy(key, '@0!(1)', phlo_price=1, phlo_limit=20_000_001)
+
+    assert service.deploys == []
+
+
+def test_deploy_accepts_explicit_limit_at_validator_maximum() -> None:
+    service = StubDeployService(min_phlo_price='1', max_phlo_limit=20_000_000)
+    with deploy_service(service) as (server, port), \
+            F1r3flyClient(TEST_HOST, port) as client:
+        client.deploy(key, '@0!(1)', phlo_price=1, phlo_limit=20_000_000)
+
+    assert service.deploys[0].phloLimit == 20_000_000
+
+
+def test_deploy_uses_a_zero_validator_minimum_exactly() -> None:
+    service = StubDeployService(min_phlo_price='0')
+    with deploy_service(service) as (server, port), \
+            F1r3flyClient(TEST_HOST, port) as client:
+        client.deploy(key, '@0!(1)')
+
+    assert token_amount.decode(service.deploys[0].phloPrice) == 0
 
 
 def test_deploy_keeps_requested_limit_without_validator_cap() -> None:

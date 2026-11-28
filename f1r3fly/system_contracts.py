@@ -15,6 +15,7 @@ Currently supported:
 from __future__ import annotations
 
 import dataclasses
+from typing import Optional
 
 from .client import F1r3flyClient
 from .crypto import PrivateKey
@@ -89,8 +90,8 @@ def deploy_query_token_metadata(
     private_key: PrivateKey,
     inclusion_timeout: int,
     finalization_timeout: int,
-    phlo_limit: int = 100_000,
-    phlo_price: int | None = None,
+    phlo_limit: Optional[int] = None,
+    phlo_price: Optional[int] = None,
     shard_id: str = "root",
 ) -> TokenMetadata:
     """Query all native token metadata via a real deploy.

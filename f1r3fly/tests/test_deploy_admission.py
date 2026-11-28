@@ -1,3 +1,4 @@
+import socket
 from concurrent import futures
 from contextlib import contextmanager
 from unittest.mock import Mock
@@ -12,8 +13,10 @@ from f1r3fly.client import (
 )
 from f1r3fly.crypto import PrivateKey
 from f1r3fly.pb.CasperMessage_pb2 import DeployDataProto
-from f1r3fly.pb.DeployServiceCommon_pb2 import LightBlockInfo
-from f1r3fly.pb.DeployServiceV1_pb2 import DeployResponse, FindDeployResponse
+from f1r3fly.pb.DeployServiceCommon_pb2 import LightBlockInfo, Status
+from f1r3fly.pb.DeployServiceV1_pb2 import (
+    BlockInfoResponse, DeployResponse, FindDeployResponse, StatusResponse,
+)
 from f1r3fly.pb.DeployServiceV1_pb2_grpc import (
     DeployServiceServicer, add_DeployServiceServicer_to_server,
 )
@@ -54,6 +57,12 @@ def submission_client(message=None, status=None, missing=False, details=None,
             ):
                 return FindDeployResponse(blockInfo=LightBlockInfo(blockNumber=inclusion_height))
             return FindDeployResponse(error=ServiceError(messages=["Deploy not found"]))
+
+        def status(self, request, context):
+            return StatusResponse(status=Status(minPhloPrice="1"))
+
+        def getBlocks(self, request, context):
+            yield BlockInfoResponse(blockInfo=LightBlockInfo(blockNumber=3))
 
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=1))
     add_DeployServiceServicer_to_server(Service(), server)
@@ -413,6 +422,26 @@ def test_fallback_polls_another_client_after_unknown(monkeypatch):
         assert block.blockNumber == 7
         assert sent_second == []
         assert first_find == []
+
+
+def test_fallback_skips_a_down_first_client_without_sending_to_it(monkeypatch):
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        dead_port = probe.getsockname()[1]
+    with (
+        F1r3flyClient("127.0.0.1", dead_port, timeout=1) as dead,
+        submission_client(inclusion_height=7) as (live, sent_live),
+    ):
+        monkeypatch.setattr(dead, "send_deploy", Mock())
+        deploy_id, block = polling.deploy_with_fallback(
+            [dead, live], "Nil", PrivateKey.generate(), 5,
+        )
+        dead.send_deploy.assert_not_called()
+        assert len(sent_live) == 1
+        sent = DeployDataProto.FromString(sent_live[0])
+        assert deploy_id == sent.sig.hex()
+        assert sent.validAfterBlockNumber == 3
+        assert block.blockNumber == 7
 
 
 def test_fallback_preserves_unknown_outcome_after_later_refusal(fallback_clock):
