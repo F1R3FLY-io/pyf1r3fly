@@ -1,6 +1,6 @@
 import dataclasses
 import string
-from typing import Mapping
+from typing import Mapping, Optional
 
 from .client import F1r3flyClient
 from .crypto import PrivateKey
@@ -79,7 +79,6 @@ new deployId(`rho:system:deployId`), rl(`rho:registry:lookup`), SystemVaultCh, v
 """
 
 TRANSFER_PHLO_LIMIT = 1000000
-TRANSFER_PHLO_PRICE = 1
 
 
 @dataclasses.dataclass
@@ -115,8 +114,8 @@ class VaultAPI:
         private_key: PrivateKey,
         inclusion_timeout: int,
         finalization_timeout: int,
-        phlo_price: int = TRANSFER_PHLO_PRICE,
-        phlo_limit: int = TRANSFER_PHLO_LIMIT,
+        phlo_price: Optional[int] = None,
+        phlo_limit: Optional[int] = None,
     ) -> int:
         """Query vault balance via a real deploy (works on any node).
 
@@ -134,13 +133,13 @@ class VaultAPI:
             self.client, contract, private_key,
             inclusion_timeout, finalization_timeout,
             phlo_limit=phlo_limit, phlo_price=phlo_price,
-            shard_id=self.shard_id,
+            shard_id=self.shard_id, default_phlo_limit=TRANSFER_PHLO_LIMIT,
         )
         return par_as_int(pars[0])
 
     def transfer(self, from_addr: str, to_addr: str, amount: int, key: PrivateKey,
-                 phlo_price: int = TRANSFER_PHLO_PRICE,
-                 phlo_limit: int = TRANSFER_PHLO_LIMIT) -> str:
+                 phlo_price: Optional[int] = None,
+                 phlo_limit: Optional[int] = None) -> str:
         """Transfer tokens from one vault to another. Returns the deploy ID.
 
         The recipient vault must already exist. If it may not exist, use
@@ -159,11 +158,12 @@ class VaultAPI:
         )
         return self.client.deploy_with_vabn_filled(
             key, contract, phlo_price, phlo_limit, shard_id=self.shard_id,
+            default_phlo_limit=TRANSFER_PHLO_LIMIT,
         )
 
     def transfer_ensure(self, from_addr: str, to_addr: str, amount: int, key: PrivateKey,
-                        phlo_price: int = TRANSFER_PHLO_PRICE,
-                        phlo_limit: int = TRANSFER_PHLO_LIMIT) -> str:
+                        phlo_price: Optional[int] = None,
+                        phlo_limit: Optional[int] = None) -> str:
         """Transfer tokens, creating the recipient vault if needed. Returns the deploy ID.
 
         The transfer result is written to the deployId channel. After
@@ -178,6 +178,7 @@ class VaultAPI:
         )
         return self.client.deploy_with_vabn_filled(
             key, contract, phlo_price, phlo_limit, shard_id=self.shard_id,
+            default_phlo_limit=TRANSFER_PHLO_LIMIT,
         )
 
     def read_transfer_result(self, deploy_id: str, block_hash: str = "") -> TransferResult:
@@ -199,12 +200,13 @@ class VaultAPI:
             return TransferResult(deploy_id=deploy_id, success=False, reason=f"unexpected data: {par}")
 
     def create_vault(self, addr: str, key: PrivateKey,
-                     phlo_price: int = TRANSFER_PHLO_PRICE,
-                     phlo_limit: int = TRANSFER_PHLO_LIMIT) -> str:
+                     phlo_price: Optional[int] = None,
+                     phlo_limit: Optional[int] = None) -> str:
         contract = render_contract_template(
             CREATE_VAULT_RHO_TPL,
             {'addr': addr},
         )
         return self.client.deploy_with_vabn_filled(
             key, contract, phlo_price, phlo_limit, shard_id=self.shard_id,
+            default_phlo_limit=TRANSFER_PHLO_LIMIT,
         )

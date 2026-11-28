@@ -8,6 +8,8 @@ from typing import (
 
 import grpc
 
+from . import token_amount
+from .const import DEFAULT_PHLO_LIMIT
 from .crypto import PrivateKey, PublicKey
 from .par import par_as_int, par_value
 from .param import Params
@@ -264,10 +266,12 @@ class F1r3flyClient:
             self,
             key: PrivateKey,
             term: str,
-            phlo_price: int,
-            phlo_limit: int,
+            phlo_price: Optional[int] = None,
+            phlo_limit: Optional[int] = None,
             timestamp_millis: int = -1,
             shard_id: str = '',
+            *,
+            default_phlo_limit: int = DEFAULT_PHLO_LIMIT,
     ) -> str:
         latest_blocks = self.show_blocks(1)
         # when the genesis block is not ready, it would be empty in show_blocks
@@ -275,7 +279,10 @@ class F1r3flyClient:
         assert len(latest_blocks) >= 1, "No latest block found"
         latest_block = latest_blocks[0]
         latest_block_num = latest_block.blockNumber
-        return self.deploy(key, term, phlo_price, phlo_limit, latest_block_num, timestamp_millis, shard_id)
+        return self.deploy(
+            key, term, phlo_price, phlo_limit, latest_block_num, timestamp_millis, shard_id,
+            default_phlo_limit=default_phlo_limit,
+        )
 
     def exploratory_deploy(self, term: str, blockHash: str, usePreStateHash: bool = False) -> List[Par]:
         exploratory_query = ExploratoryDeployQuery(term=term, blockHash=blockHash, usePreStateHash=usePreStateHash)
@@ -304,14 +311,17 @@ class F1r3flyClient:
             self,
             key: PrivateKey,
             term: str,
-            phlo_price: int,
-            phlo_limit: int,
+            phlo_price: Optional[int] = None,
+            phlo_limit: Optional[int] = None,
             valid_after_block_no: int = -1,
             timestamp_millis: int = -1,
             shard_id: str = '',
+            *,
+            default_phlo_limit: int = DEFAULT_PHLO_LIMIT,
     ) -> str:
+        price, limit = self.resolve_deploy_phlo(phlo_price, phlo_limit, default_phlo_limit)
         deploy_data = create_deploy_data(
-            key, term, phlo_price, phlo_limit, valid_after_block_no, timestamp_millis, shard_id
+            key, term, price, limit, valid_after_block_no, timestamp_millis, shard_id
         )
         return self.send_deploy(deploy_data)
 
@@ -401,6 +411,46 @@ class F1r3flyClient:
         response = self._deploy_stub.status(Empty(), timeout=self.timeout)
         self._check_response(response)
         return response.status
+
+    def resolve_deploy_phlo(
+            self,
+            price: Optional[int],
+            limit: Optional[int],
+            default_limit: int = DEFAULT_PHLO_LIMIT,
+    ) -> Tuple[int, int]:
+        """Resolve the price and limit to sign for a deploy on this node.
+
+        An omitted ``price`` becomes the node's exact minimum; an explicit
+        price must not be below it. An omitted ``limit`` becomes
+        ``default_limit``, capped at the node's ``maxPhloLimit``; an explicit
+        limit must not exceed that cap.
+
+        Raises:
+            ValueError: If the limit is not a positive int64, the price is
+                not a valid token amount, the price is below the node's
+                minimum, an explicit limit is above the node's maximum, or
+                the node reports a non-positive limit cap.
+        """
+        requested = default_limit if limit is None else limit
+        if isinstance(requested, bool) or not isinstance(requested, int) or not 0 < requested < 2**63:
+            raise ValueError("Phlo limit must be a positive int64")
+        status = self.status()
+        minimum = token_amount.parse(status.minPhloPrice)
+        if price is None:
+            price = minimum
+        else:
+            token_amount.encode(price)
+            if price < minimum:
+                raise ValueError(f"Phlo price is below the validator minimum of {minimum}")
+        if status.HasField("maxPhloLimit"):
+            cap = status.maxPhloLimit
+            if cap <= 0:
+                raise ValueError("Validator reported an invalid maximum Phlo limit")
+            if limit is None:
+                requested = min(requested, cap)
+            elif requested > cap:
+                raise ValueError(f"Phlo limit {requested} is above the validator maximum of {cap}")
+        return price, requested
 
     def bond_status(self, public_key_hex: str) -> bool:
         """Check if a public key is bonded. Returns bool."""

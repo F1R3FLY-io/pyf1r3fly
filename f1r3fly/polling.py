@@ -23,11 +23,17 @@ import logging
 import time
 from typing import TYPE_CHECKING, Callable, List, Optional, TypeVar
 
-from .client import DeployAdmissionRefused, DeploySubmissionUnknown
+import grpc
+
+from .client import (
+    DeployAdmissionRefused, DeploySubmissionUnknown, F1r3flyClientException,
+)
+from .const import DEFAULT_PHLO_LIMIT
 
 if TYPE_CHECKING:
     from .client import F1r3flyClient
     from .crypto import PrivateKey
+    from .pb.CasperMessage_pb2 import DeployDataProto
     from .pb.DeployServiceCommon_pb2 import (
         BlockInfo, DeployFinalizationStatusInfo, LightBlockInfo,
     )
@@ -211,9 +217,11 @@ def deploy_and_read(
     private_key: PrivateKey,
     inclusion_timeout: int,
     finalization_timeout: int,
-    phlo_limit: int = 100_000,
-    phlo_price: int = 1,
+    phlo_limit: Optional[int] = None,
+    phlo_price: Optional[int] = None,
     shard_id: str = "root",
+    *,
+    default_phlo_limit: int = DEFAULT_PHLO_LIMIT,
 ) -> tuple:
     """Deploy Rholang code, wait for canonical-state finalization, read deployId channel.
 
@@ -234,9 +242,11 @@ def deploy_and_read(
         private_key: PrivateKey for signing.
         inclusion_timeout: Seconds to wait for first block inclusion.
         finalization_timeout: Seconds to wait for canonical-state finalization.
-        phlo_limit: Maximum phlo to spend.
-        phlo_price: Phlo price per unit.
+        phlo_limit: Maximum phlo to spend, at most the validator maximum.
+        phlo_price: Phlo price per unit, defaulting to the validator minimum.
         shard_id: Target shard identifier.
+        default_phlo_limit: Used, capped at the validator maximum, when
+            ``phlo_limit`` is omitted.
 
     Returns:
         Tuple of ``(par_list, block_hash, block_number)`` where ``block_hash``
@@ -255,6 +265,7 @@ def deploy_and_read(
         phlo_price=phlo_price,
         phlo_limit=phlo_limit,
         shard_id=shard_id,
+        default_phlo_limit=default_phlo_limit,
     )
     logger.info("Deployed, deploy_id=%s", deploy_id[:24])
 
@@ -296,8 +307,8 @@ def deploy_with_fallback(
     term: str,
     private_key: PrivateKey,
     timeout_per_client: int,
-    phlo_limit: int = 100_000,
-    phlo_price: int = 1,
+    phlo_limit: Optional[int] = None,
+    phlo_price: Optional[int] = None,
     valid_after_block_no: Optional[int] = None,
     shard_id: str = "root",
 ) -> tuple:
@@ -308,15 +319,17 @@ def deploy_with_fallback(
     to another endpoint immediately: its ``retry_after`` describes the queue
     that refused, not the next queue. After an unknown outcome, inclusion is
     checked on another client before resending because inclusion is chain-wide.
+    The first client that answers resolves the price, limit and omitted
+    height; clients before it are skipped.
 
     Args:
         clients: List of F1r3flyClient instances to try.
         term: Rholang code to deploy.
         private_key: PrivateKey for signing.
         timeout_per_client: Seconds to wait for inclusion or a retry on each client.
-        phlo_limit: Maximum phlo to spend.
-        phlo_price: Phlo price per unit.
-        valid_after_block_no: If None, auto-filled from the first client.
+        phlo_limit: Maximum phlo to spend, as for ``deploy_and_read``.
+        phlo_price: Phlo price per unit, defaulting to the validator minimum.
+        valid_after_block_no: If None, auto-filled from the latest block.
         shard_id: Target shard identifier.
 
     Returns:
@@ -331,21 +344,27 @@ def deploy_with_fallback(
     """
     from .util import create_deploy_data
 
-    if valid_after_block_no is None:
-        blocks = clients[0].show_blocks(1)
-        valid_after_block_no = blocks[0].blockNumber if blocks else 0
-
-    proto = create_deploy_data(
-        private_key, term, phlo_price, phlo_limit,
-        valid_after_block_no, shard_id=shard_id,
-    )
-    deploy_id = proto.sig.hex()
+    proto: Optional[DeployDataProto] = None
+    resolve_error: Exception = ValueError("deploy_with_fallback needs at least one client")
     last_refusal: Optional[DeployAdmissionRefused] = None
     unknown_submission: Optional[DeploySubmissionUnknown] = None
     acknowledged = False
     may_have_been_submitted = False
 
     for i, client in enumerate(clients):
+        if proto is None:
+            try:
+                price, limit = client.resolve_deploy_phlo(phlo_price, phlo_limit)
+                height = valid_after_block_no
+                if height is None:
+                    blocks = client.show_blocks(1)
+                    height = blocks[0].blockNumber if blocks else 0
+            except (grpc.RpcError, F1r3flyClientException) as error:
+                logger.warning("Client %d could not resolve deploy parameters: %s", i + 1, error)
+                resolve_error = error
+                continue
+            proto = create_deploy_data(private_key, term, price, limit, height, shard_id=shard_id)
+            deploy_id = proto.sig.hex()
         poll_client = client
         poll_timeout: float = timeout_per_client
         try:
@@ -393,6 +412,8 @@ def deploy_with_fallback(
                 deploy_id[:24], i + 1, poll_timeout,
             )
 
+    if proto is None:
+        raise resolve_error
     if unknown_submission is not None:
         raise unknown_submission
     if not acknowledged and last_refusal is not None:
