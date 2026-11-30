@@ -15,9 +15,9 @@ from f1r3fly.crypto import (
     block_commitment, commitment_hash, gen_block_hash_from_block,
 )
 from f1r3fly.pb.CasperMessage_pb2 import (
-    AttestationProto, BlockCommitmentProto, BlockMessageProto, BondProto, JustificationProto,
-    ProcessedSystemDeployProto, RejectedDeployProto, SlashSystemDeployDataProto,
-    SystemDeployDataProto, V6BodyProto,
+    AttestationProto, BlockCommitmentProto, BlockMessageProto, BondProto,
+    JustificationProto, ProcessedSystemDeployProto, RejectedDeployProto,
+    SlashSystemDeployDataProto, SystemDeployDataProto, V6BodyProto,
 )
 
 BLOCKS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'resources', 'blocks')
