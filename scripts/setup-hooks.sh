@@ -12,6 +12,9 @@
 # venv/, then python3. After installing, this script checks that Python and,
 # when tools are missing, creates venv/ and installs the dev extras into it,
 # so that the hooks verify rather than skip. Pass --no-venv to only report.
+# It also points gh at this repository (gh repo set-default), because GitHub
+# records this repository as a fork of rchain/pyrchain and offers the parent
+# as the pull request base. A default repository already set is kept.
 #
 # Usage:
 #   ./scripts/setup-hooks.sh            # Uses core.hooksPath (default)
@@ -35,6 +38,9 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 HOOKS_SOURCE="$REPO_ROOT/.githooks"
 HOOKS_TARGET="$(git rev-parse --git-path hooks)"
 VENV_DIR="$REPO_ROOT/venv"
+# GitHub records this repository as a fork of rchain/pyrchain, so gh (and the
+# web UI) offer the parent as the pull request base. Pin gh to this repository.
+GH_REPO="F1R3FLY-io/pyf1r3fly"
 
 # The Python the hooks resolve, in the hooks' own order.
 hook_python() {
@@ -125,6 +131,29 @@ ensure_tools() {
     echo -e "${GREEN}Hook tools installed${NC} in $py"
 }
 
+# Make gh target this repository instead of the fork parent. Keeps a default
+# repository that a developer already chose; never fails the install.
+set_gh_default() {
+    local current
+    echo ""
+    if ! command -v gh >/dev/null 2>&1; then
+        echo -e "${YELLOW}gh is not installed${NC}; open pull requests against $GH_REPO by hand"
+        return 0
+    fi
+    current=$(gh repo set-default --view 2>/dev/null || true)
+    if [[ "$current" == "$GH_REPO" ]]; then
+        echo -e "${GREEN}gh default repository${NC}: $GH_REPO"
+    elif [[ -n "$current" ]]; then
+        echo -e "${YELLOW}gh default repository is $current${NC}; this script does not change it"
+        echo "  To target this repository: gh repo set-default $GH_REPO"
+    elif gh repo set-default "$GH_REPO" >/dev/null 2>&1; then
+        echo -e "${GREEN}gh default repository set${NC}: $GH_REPO (pull requests no longer default to rchain/pyrchain)"
+    else
+        echo -e "${YELLOW}Could not set the gh default repository${NC} (is gh authenticated?)"
+        echo "  Run: gh repo set-default $GH_REPO"
+    fi
+}
+
 show_status() {
     echo -e "${CYAN}Git Hooks Status${NC}"
     echo "================"
@@ -160,6 +189,9 @@ show_status() {
 
     echo ""
     show_tools
+    if command -v gh >/dev/null 2>&1; then
+        echo "gh default repository: $(gh repo set-default --view 2>/dev/null || true)"
+    fi
 }
 
 install_via_hookspath() {
@@ -267,9 +299,11 @@ case "$mode" in
     copy)
         install_via_copy
         ensure_tools "$no_venv"
+        set_gh_default
         ;;
     hookspath)
         install_via_hookspath
         ensure_tools "$no_venv"
+        set_gh_default
         ;;
 esac

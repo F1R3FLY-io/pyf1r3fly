@@ -102,6 +102,21 @@ corresponding to the protcol buffers into `f1r3fly.pb` package (`./f1r3fly/pb`).
     python -m mypy f1r3fly
     isort --recursive --check-only f1r3fly
 
+### Opening a Pull Request
+
+GitHub records this repository as a fork of `rchain/pyrchain`. Its web UI and
+`gh` therefore offer `rchain/pyrchain` as the default base for a new pull
+request. Open pull requests against `F1R3FLY-io/pyf1r3fly`:
+
+- **gh:** `./scripts/setup-hooks.sh` sets the default repository for this
+  clone (`gh repo set-default F1R3FLY-io/pyf1r3fly`). After that,
+  `gh pr create` targets this repository.
+- **Web UI:** use the compare page of this repository, for example
+  `https://github.com/F1R3FLY-io/pyf1r3fly/compare/dev...<your-branch>`.
+  The link that `git push` prints and the "Compare & pull request" button
+  select `rchain/pyrchain` as the base repository. Change it to
+  `F1R3FLY-io/pyf1r3fly` before you create the pull request.
+
 ## Deploy admission failures
 
 For node [#789](https://github.com/F1R3FLY-io/f1r3node-rust/pull/789),
