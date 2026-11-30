@@ -2,7 +2,7 @@
 #
 # pre-commit hook - Run linting, static analysis and the unit tests
 #
-# Runs scripts/check-changes.sh on the staged files: ruff or isort, YAML
+# Runs scripts/check-changes.sh on the staged files: ruff, YAML
 # validation and shellcheck on the staged files, then `mypy f1r3fly` and the
 # unit tier. See that script for the checks and their SKIP_* variables.
 #

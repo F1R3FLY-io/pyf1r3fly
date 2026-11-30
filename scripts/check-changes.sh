@@ -8,8 +8,8 @@
 #   scripts/check-changes.sh --range BASE HEAD ... # files changed in BASE..HEAD pairs (pre-push)
 #   scripts/check-changes.sh --all                 # every tracked file
 #
-# On the selected files: ruff (lint + format check) when pyproject.toml
-# configures ruff, and isort otherwise, on Python files; YAML validation; and
+# On the selected files: ruff (lint + format check, configured in
+# pyproject.toml) on Python files; YAML validation; and
 # the shellcheck linter on shell scripts. Always: `mypy f1r3fly` and the unit
 # tier (the default `pytest` run, which deselects the integration tier).
 #
@@ -18,7 +18,7 @@
 # the commits hold. Check only: this script never rewrites or stages files.
 #
 # Environment variables:
-#   SKIP_RUFF=1          - Skip ruff lint (or isort, before ruff is configured)
+#   SKIP_RUFF=1          - Skip ruff lint
 #   SKIP_FORMAT=1        - Skip ruff format check
 #   SKIP_YAML=1          - Skip YAML validation
 #   SKIP_SHELLCHECK=1    - Skip shellcheck
@@ -152,21 +152,13 @@ run_check() {
 }
 
 if [[ ${#py_files[@]} -gt 0 ]]; then
-    if grep -q '^\[tool\.ruff' pyproject.toml 2> /dev/null; then
-        if ! has_module ruff; then
-            report "ruff" "${YELLOW}SKIP${NC} (ruff not installed in $py; run ./scripts/setup-hooks.sh)"
-        else
-            [[ "$SKIP_RUFF" == "1" ]] ||
-                run_check "ruff lint" "${#py_files[@]}" "$py" -m ruff check "${py_files[@]}"
-            [[ "$SKIP_FORMAT" == "1" ]] ||
-                run_check "ruff format" "${#py_files[@]}" "$py" -m ruff format --check "${py_files[@]}"
-        fi
-    elif [[ "$SKIP_RUFF" != "1" ]]; then
-        if has_module isort; then
-            run_check "isort" "${#py_files[@]}" "$py" -m isort --check-only "${py_files[@]}"
-        else
-            report "isort" "${YELLOW}SKIP${NC} (isort not installed in $py; run ./scripts/setup-hooks.sh)"
-        fi
+    if ! has_module ruff; then
+        report "ruff" "${YELLOW}SKIP${NC} (ruff not installed in $py; run ./scripts/setup-hooks.sh)"
+    else
+        [[ "$SKIP_RUFF" == "1" ]] ||
+            run_check "ruff lint" "${#py_files[@]}" "$py" -m ruff check "${py_files[@]}"
+        [[ "$SKIP_FORMAT" == "1" ]] ||
+            run_check "ruff format" "${#py_files[@]}" "$py" -m ruff format --check "${py_files[@]}"
     fi
 fi
 

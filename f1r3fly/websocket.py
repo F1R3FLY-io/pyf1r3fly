@@ -29,6 +29,7 @@ Event types:
     Node lifecycle:
         node-started
 """
+
 from __future__ import annotations
 
 import json
@@ -46,9 +47,14 @@ logger = logging.getLogger(__name__)
 BLOCK_LIFECYCLE_EVENTS = {"block-created", "block-added", "block-finalised"}
 
 BLOCK_PAYLOAD_FIELDS = {
-    "block-hash", "block-number", "timestamp",
-    "parent-hashes", "justification-hashes",
-    "deploys", "creator", "seq-num",
+    "block-hash",
+    "block-number",
+    "timestamp",
+    "parent-hashes",
+    "justification-hashes",
+    "deploys",
+    "creator",
+    "seq-num",
 }
 
 VALIDATOR_STARTUP_EVENTS = {
@@ -79,6 +85,7 @@ _EXPECTED_DISCONNECT_ERRORS = (
 
 
 # ── Connection ──────────────────────────────────────────────────────
+
 
 def connect_ws(
     ws_url: str,
@@ -151,12 +158,12 @@ def connect_ws(
         time.sleep(1)
 
     raise AssertionError(
-        f"WebSocket failed to connect to {ws_url} within {timeout}s. "
-        f"Errors: {errors}"
+        f"WebSocket failed to connect to {ws_url} within {timeout}s. Errors: {errors}"
     )
 
 
 # ── Event waiting and validation ────────────────────────────────────
+
 
 def wait_for_events(
     events: List[dict],
@@ -193,9 +200,7 @@ def validate_block_event(event: dict) -> None:
     assert "payload" in event, f"{event_type} missing payload: {event}"
     payload = event["payload"]
     missing = BLOCK_PAYLOAD_FIELDS - set(payload.keys())
-    assert not missing, (
-        f"{event_type} payload missing fields: {sorted(missing)}"
-    )
+    assert not missing, f"{event_type} payload missing fields: {sorted(missing)}"
     assert isinstance(payload["block-hash"], str) and len(payload["block-hash"]) > 0
     assert isinstance(payload["block-number"], int) and payload["block-number"] >= 0
     assert isinstance(payload["timestamp"], int) and payload["timestamp"] > 0
@@ -211,6 +216,8 @@ def log_event_counts(events: List[dict], label: str) -> None:
         t = e.get("event", "unknown")
         counts[t] = counts.get(t, 0) + 1
     logger.info(
-        "%s: %d events (%s)", label, len(events),
+        "%s: %d events (%s)",
+        label,
+        len(events),
         ", ".join(f"{t}:{counts[t]}" for t in sorted(counts)),
     )

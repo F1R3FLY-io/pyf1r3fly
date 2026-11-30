@@ -41,7 +41,7 @@ with F1r3flyClient("localhost", 40401) as client:
     # Deploy and read result in one call
     pars, block_hash, block_number = deploy_and_read(
         client,
-        'new deployId(`rho:system:deployId`) in { deployId!(42) }',
+        "new deployId(`rho:system:deployId`) in { deployId!(42) }",
         key,
         inclusion_timeout=30,
         finalization_timeout=60,
@@ -98,9 +98,18 @@ corresponding to the protcol buffers into `f1r3fly.pb` package (`./f1r3fly/pb`).
 
 ### Running Tests and Linting
 
-	python -m pytest f1r3fly/tests
+    python -m pytest                    # unit tier; the integration tier is deselected
     python -m mypy f1r3fly
-    isort --recursive --check-only f1r3fly
+    ruff check .
+    ruff format --check .
+
+`./scripts/check-changes.sh --all` runs all of these, and shellcheck on the
+shell scripts. The git hooks run the same checks on commit and on push
+(install them with `./scripts/setup-hooks.sh`).
+
+The integration tier starts a standalone node from a f1r3node-rust binary:
+
+    F1R3FLY_NODE_BINARY=/path/to/node python -m pytest -m integration f1r3fly/tests/integration
 
 ### Opening a Pull Request
 

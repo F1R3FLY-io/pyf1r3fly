@@ -3,7 +3,7 @@
 # pre-push hook - Re-run the commit checks on the commits being pushed
 #
 # Runs scripts/check-changes.sh on the files that the pushed commits change:
-# ruff or isort, YAML validation and shellcheck on those files, then
+# ruff, YAML validation and shellcheck on those files, then
 # `mypy f1r3fly` and the unit tier. These are the pre-commit checks; running
 # them again catches commits made with --no-verify or in a checkout without
 # hooks. The integration tier is NOT run here: it needs a node binary and

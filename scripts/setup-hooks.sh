@@ -7,7 +7,7 @@
 #   2. copy - copies hooks to .git/hooks/ (traditional approach)
 #
 # The hooks (through scripts/check-changes.sh) run the project's dev tools
-# (pytest, mypy, ruff or isort, pyyaml) and shellcheck. They take the Python tools
+# (pytest, mypy, ruff, pyyaml) and shellcheck. They take the Python tools
 # from the Python they resolve: the active virtualenv, then .venv/, then
 # venv/, then python3. After installing, this script checks that Python and,
 # when tools are missing, creates venv/ and installs the dev extras into it,
@@ -55,14 +55,9 @@ hook_python() {
     fi
 }
 
-# Modules the hooks import. The pre-commit hook uses ruff when pyproject.toml
-# configures it, and isort otherwise.
+# Modules the hooks import.
 required_modules() {
-    if grep -q '^\[tool\.ruff' "$REPO_ROOT/pyproject.toml" 2>/dev/null; then
-        echo "pytest mypy ruff yaml"
-    else
-        echo "pytest mypy isort yaml"
-    fi
+    echo "pytest mypy ruff yaml"
 }
 
 missing_modules() {

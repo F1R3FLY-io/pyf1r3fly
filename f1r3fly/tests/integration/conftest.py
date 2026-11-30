@@ -13,6 +13,7 @@ Optional environment:
 - ``F1R3FLY_NODE_CONF``: node config file; default ``resources/standalone-dev.conf``.
 - ``F1R3FLY_NODE_STARTUP_TIMEOUT``: seconds to wait for the node; default 180.
 """
+
 import os
 import socket
 import subprocess
@@ -93,16 +94,26 @@ def standalone_node(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Standa
     protocol, discovery, grpc_ext, grpc_int, http, admin = _free_ports(6)
     node = StandaloneNode(HOST, grpc_ext, grpc_int, http, root / "node.log")
     cmd = [
-        binary, "run",
-        "--config-file", conf,
-        "--data-dir", str(root / "data"),
-        "--host", HOST,
-        "--protocol-port", str(protocol),
-        "--discovery-port", str(discovery),
-        "--api-port-grpc-external", str(grpc_ext),
-        "--api-port-grpc-internal", str(grpc_int),
-        "--api-port-http", str(http),
-        "--api-port-admin-http", str(admin),
+        binary,
+        "run",
+        "--config-file",
+        conf,
+        "--data-dir",
+        str(root / "data"),
+        "--host",
+        HOST,
+        "--protocol-port",
+        str(protocol),
+        "--discovery-port",
+        str(discovery),
+        "--api-port-grpc-external",
+        str(grpc_ext),
+        "--api-port-grpc-internal",
+        str(grpc_int),
+        "--api-port-http",
+        str(http),
+        "--api-port-admin-http",
+        str(admin),
         "-s",
         f"--validator-private-key={BOOTSTRAP_KEY.to_hex()}",
         "--allow-private-addresses",

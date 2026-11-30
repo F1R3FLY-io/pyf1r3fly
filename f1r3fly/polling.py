@@ -17,6 +17,7 @@ Example::
         )
         value = par_as_int(pars[0])
 """
+
 from __future__ import annotations
 
 import logging
@@ -26,7 +27,9 @@ from typing import TYPE_CHECKING, Callable, List, Optional, TypeVar
 import grpc
 
 from .client import (
-    DeployAdmissionRefused, DeploySubmissionUnknown, F1r3flyClientException,
+    DeployAdmissionRefused,
+    DeploySubmissionUnknown,
+    F1r3flyClientException,
 )
 from .const import DEFAULT_PHLO_LIMIT
 
@@ -35,7 +38,9 @@ if TYPE_CHECKING:
     from .crypto import PrivateKey
     from .pb.CasperMessage_pb2 import DeployDataProto
     from .pb.DeployServiceCommon_pb2 import (
-        BlockInfo, DeployFinalizationStatusInfo, LightBlockInfo,
+        BlockInfo,
+        DeployFinalizationStatusInfo,
+        LightBlockInfo,
     )
 
 logger = logging.getLogger(__name__)
@@ -81,7 +86,9 @@ def poll_until(
     )
 
 
-def wait_for_deploy_included(client: F1r3flyClient, deploy_id: str, timeout: float) -> LightBlockInfo:
+def wait_for_deploy_included(
+    client: F1r3flyClient, deploy_id: str, timeout: float
+) -> LightBlockInfo:
     """Poll ``find_deploy`` until the deploy is included in a block.
 
     Args:
@@ -92,6 +99,7 @@ def wait_for_deploy_included(client: F1r3flyClient, deploy_id: str, timeout: flo
     Returns:
         LightBlockInfo for the block containing the deploy.
     """
+
     def _check() -> Optional[LightBlockInfo]:
         try:
             return client.find_deploy(deploy_id)
@@ -114,6 +122,7 @@ def wait_for_finalized(client: F1r3flyClient, block_number: int, timeout: int) -
         block_number: Target block number to wait for.
         timeout: Maximum seconds to wait.
     """
+
     def _check() -> Optional[BlockInfo]:
         lfb = client.last_finalized_block()
         if lfb.blockInfo.blockNumber >= block_number:
@@ -165,8 +174,11 @@ def wait_for_deploy_finalized(
         TimeoutError: If the deploy stays in Pending past ``timeout``.
     """
     from .pb.DeployServiceCommon_pb2 import (
-        DEPLOY_STATE_EXPIRED, DEPLOY_STATE_FAILED, DEPLOY_STATE_FINALIZED,
+        DEPLOY_STATE_EXPIRED,
+        DEPLOY_STATE_FAILED,
+        DEPLOY_STATE_FINALIZED,
     )
+
     deadline = time.time() + timeout
     attempts = 0
     last_err: Optional[Exception] = None
@@ -202,7 +214,8 @@ def wait_for_deploy_finalized(
 
     status_detail = (
         f" (last state: Pending, rejection_count={last_info.rejectionCount})"
-        if last_info is not None else ""
+        if last_info is not None
+        else ""
     )
     err_detail = f" (last error: {last_err})" if last_err else ""
     raise TimeoutError(
@@ -270,9 +283,7 @@ def deploy_and_read(
     logger.info("Deployed, deploy_id=%s", deploy_id[:24])
 
     info = wait_for_deploy_included(client, deploy_id, inclusion_timeout)
-    logger.info(
-        "Deploy included in block #%d (%s)", info.blockNumber, info.blockHash[:16]
-    )
+    logger.info("Deploy included in block #%d (%s)", info.blockNumber, info.blockHash[:16])
 
     status = wait_for_deploy_finalized(client, deploy_id, finalization_timeout)
 
@@ -283,21 +294,19 @@ def deploy_and_read(
     if canonical_block_hash != info.blockHash:
         logger.info(
             "Deploy %s recovered: initial block %s -> canonical block %s (rejection_count=%d)",
-            deploy_id[:24], info.blockHash[:16], canonical_block_hash[:16],
+            deploy_id[:24],
+            info.blockHash[:16],
+            canonical_block_hash[:16],
             status.rejectionCount,
         )
     canonical_block_number = client.show_block(canonical_block_hash).blockInfo.blockNumber
 
     data = client.get_data_at_deploy_id(deploy_id, block_hash=canonical_block_hash)
     if data is None:
-        raise DeployError(
-            f"Deploy {deploy_id[:24]} returned None from get_data_at_deploy_id"
-        )
+        raise DeployError(f"Deploy {deploy_id[:24]} returned None from get_data_at_deploy_id")
     par_list = list(data.par)
     if not par_list:
-        raise DeployError(
-            f"Deploy {deploy_id[:24]} returned empty par list from deployId channel"
-        )
+        raise DeployError(f"Deploy {deploy_id[:24]} returned empty par list from deployId channel")
 
     return par_list, canonical_block_hash, canonical_block_number
 
@@ -400,7 +409,9 @@ def deploy_with_fallback(
             may_have_been_submitted = True
             logger.info(
                 "Deploy %s submitted to client %d/%d",
-                deploy_id[:24], i + 1, len(clients),
+                deploy_id[:24],
+                i + 1,
+                len(clients),
             )
 
         try:
@@ -409,7 +420,9 @@ def deploy_with_fallback(
         except TimeoutError:
             logger.warning(
                 "Deploy %s not included while processing client %d within %gs",
-                deploy_id[:24], i + 1, poll_timeout,
+                deploy_id[:24],
+                i + 1,
+                poll_timeout,
             )
 
     if proto is None:

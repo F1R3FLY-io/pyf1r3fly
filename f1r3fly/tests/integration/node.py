@@ -1,4 +1,5 @@
 """What integration tests share: the standalone node's identity and endpoints."""
+
 from dataclasses import dataclass
 from pathlib import Path
 

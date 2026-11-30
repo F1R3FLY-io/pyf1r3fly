@@ -29,9 +29,12 @@ jobs:
     - name: mypy check
       run: |
         python -m mypy f1r3fly
-    - name: isort check
+    - name: ruff lint
       run: |
-        isort --check-only f1r3fly
+        ruff check .
+    - name: ruff format check
+      run: |
+        ruff format --check .
     - name: Test with pytest
       run: |
         pytest f1r3fly/tests

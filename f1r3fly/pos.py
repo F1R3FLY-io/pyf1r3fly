@@ -13,6 +13,7 @@ Read methods use exploratory deploy and therefore only work on a read-only
 (observer) node — a validator rejects exploratory deploy unless it runs in
 dev mode.
 """
+
 import dataclasses
 import string
 from typing import Dict, List, Mapping, Optional, Tuple
@@ -20,7 +21,11 @@ from typing import Dict, List, Mapping, Optional, Tuple
 from .client import F1r3flyClient
 from .crypto import PrivateKey
 from .par import (
-    par_as_bool, par_as_int, par_as_map, par_as_string, par_as_tuple,
+    par_as_bool,
+    par_as_int,
+    par_as_map,
+    par_as_string,
+    par_as_tuple,
 )
 
 BOND_RHO_TPL = """
@@ -139,6 +144,7 @@ class PosResult:
     bond/withdraw still produces a SUCCESSFUL deploy — the rejection is the
     contract returning ``(false, reason)``, not a deploy error.
     """
+
     deploy_id: str
     success: bool
     reason: str
@@ -149,16 +155,19 @@ def render_contract_template(template: str, substitutions: Mapping[str, str]) ->
 
 
 class PosAPI:
-
     def __init__(self, client: F1r3flyClient, shard_id: str = "root"):
         self.client = client
         self.shard_id = shard_id
 
     # ── Mutating deploys (signed by the acting validator's key) ──────────
 
-    def bond(self, key: PrivateKey, amount: int,
-             phlo_price: Optional[int] = None,
-             phlo_limit: Optional[int] = None) -> str:
+    def bond(
+        self,
+        key: PrivateKey,
+        amount: int,
+        phlo_price: Optional[int] = None,
+        phlo_limit: Optional[int] = None,
+    ) -> str:
         """Bond ``amount`` for the validator identified by ``key``. Returns the
         deploy ID.
 
@@ -169,13 +178,17 @@ class PosAPI:
         """
         contract = render_contract_template(BOND_RHO_TPL, {"amount": str(amount)})
         return self.client.deploy_with_vabn_filled(
-            key, contract, phlo_price, phlo_limit, shard_id=self.shard_id,
+            key,
+            contract,
+            phlo_price,
+            phlo_limit,
+            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
-    def withdraw(self, key: PrivateKey,
-                 phlo_price: Optional[int] = None,
-                 phlo_limit: Optional[int] = None) -> str:
+    def withdraw(
+        self, key: PrivateKey, phlo_price: Optional[int] = None, phlo_limit: Optional[int] = None
+    ) -> str:
         """Withdraw (unbond) the validator identified by ``key``. Returns the
         deploy ID.
 
@@ -184,49 +197,83 @@ class PosAPI:
         """
         contract = WITHDRAW_RHO_TPL
         return self.client.deploy_with_vabn_filled(
-            key, contract, phlo_price, phlo_limit, shard_id=self.shard_id,
+            key,
+            contract,
+            phlo_price,
+            phlo_limit,
+            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
-    def commit_random_image(self, key: PrivateKey, image_hex: str,
-                            phlo_price: Optional[int] = None,
-                            phlo_limit: Optional[int] = None) -> str:
+    def commit_random_image(
+        self,
+        key: PrivateKey,
+        image_hex: str,
+        phlo_price: Optional[int] = None,
+        phlo_limit: Optional[int] = None,
+    ) -> str:
         """Commit the keccak256 ``image_hex`` (hex, no ``0x``) for the validator
         identified by ``key``. Read the ack with :meth:`read_result`."""
         contract = render_contract_template(COMMIT_RANDOM_IMAGE_RHO_TPL, {"image": image_hex})
         return self.client.deploy_with_vabn_filled(
-            key, contract, phlo_price, phlo_limit, shard_id=self.shard_id,
+            key,
+            contract,
+            phlo_price,
+            phlo_limit,
+            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
-    def reveal_random(self, key: PrivateKey, random_hex: str,
-                      phlo_price: Optional[int] = None,
-                      phlo_limit: Optional[int] = None) -> str:
+    def reveal_random(
+        self,
+        key: PrivateKey,
+        random_hex: str,
+        phlo_price: Optional[int] = None,
+        phlo_limit: Optional[int] = None,
+    ) -> str:
         """Reveal the ``random_hex`` (hex, no ``0x``) preimage for the validator
         identified by ``key``. The contract keccak256-hashes it and compares to the
         committed image. Read the ack with :meth:`read_result`."""
         contract = render_contract_template(REVEAL_RANDOM_RHO_TPL, {"random": random_hex})
         return self.client.deploy_with_vabn_filled(
-            key, contract, phlo_price, phlo_limit, shard_id=self.shard_id,
+            key,
+            contract,
+            phlo_price,
+            phlo_limit,
+            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
-    def pos_vault_transfer(self, key: PrivateKey, target_address: str, amount: int,
-                           phlo_price: Optional[int] = None,
-                           phlo_limit: Optional[int] = None) -> str:
+    def pos_vault_transfer(
+        self,
+        key: PrivateKey,
+        target_address: str,
+        amount: int,
+        phlo_price: Optional[int] = None,
+        phlo_limit: Optional[int] = None,
+    ) -> str:
         """Request a posVault transfer of ``amount`` to ``target_address``, signed by
         ``key``. Only the PoS contract key is authorized; any other deployer gets
         ``(false, "You have not permission to transfer.")``. Read with :meth:`read_result`."""
         contract = render_contract_template(
-            POS_VAULT_TRANSFER_RHO_TPL, {"target": target_address, "amount": str(amount)})
+            POS_VAULT_TRANSFER_RHO_TPL, {"target": target_address, "amount": str(amount)}
+        )
         return self.client.deploy_with_vabn_filled(
-            key, contract, phlo_price, phlo_limit, shard_id=self.shard_id,
+            key,
+            contract,
+            phlo_price,
+            phlo_limit,
+            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
-    def call_auth_gated_invalid_token(self, key: PrivateKey, method: str,
-                                      phlo_price: Optional[int] = None,
-                                      phlo_limit: Optional[int] = None) -> str:
+    def call_auth_gated_invalid_token(
+        self,
+        key: PrivateKey,
+        method: str,
+        phlo_price: Optional[int] = None,
+        phlo_limit: Optional[int] = None,
+    ) -> str:
         """Invoke an auth-token-gated system method (``chargeDeploy`` / ``refundDeploy`` /
         ``closeBlock``) with a bogus token (Nil), driving the "Invalid system auth token"
         reject branch with no state change. Read the ``(false, msg)`` ack with
@@ -234,9 +281,14 @@ class PosAPI:
         if method not in _AUTH_GATED_BAD_TOKEN_CALLS:
             raise ValueError(f"unsupported auth-gated method {method!r}")
         contract = render_contract_template(
-            AUTH_BAD_TOKEN_RHO_TPL, {"call": _AUTH_GATED_BAD_TOKEN_CALLS[method]})
+            AUTH_BAD_TOKEN_RHO_TPL, {"call": _AUTH_GATED_BAD_TOKEN_CALLS[method]}
+        )
         return self.client.deploy_with_vabn_filled(
-            key, contract, phlo_price, phlo_limit, shard_id=self.shard_id,
+            key,
+            contract,
+            phlo_price,
+            phlo_limit,
+            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
@@ -261,11 +313,13 @@ class PosAPI:
             # Bare-bool ack (commitRandomImage / revealRandom success path).
             try:
                 success = par_as_bool(par)
-                return PosResult(deploy_id=deploy_id, success=success,
-                                 reason="" if success else "false")
+                return PosResult(
+                    deploy_id=deploy_id, success=success, reason="" if success else "false"
+                )
             except ValueError:
-                return PosResult(deploy_id=deploy_id, success=False,
-                                 reason=f"unexpected data: {par}")
+                return PosResult(
+                    deploy_id=deploy_id, success=False, reason=f"unexpected data: {par}"
+                )
 
     # ── Exploratory reads (read-only / observer node only) ───────────────
 
