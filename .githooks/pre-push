@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 #
-# pre-push hook - Run the unit tests and mypy before pushing
+# pre-push hook - Re-run the commit checks on the commits being pushed
 #
-# Runs the unit tier (the default `pytest` run, which deselects the
-# integration tier) and `mypy f1r3fly`. The integration tier is NOT run here:
-# it needs a node binary and minutes of wall time, which would make pushing
-# unusable and train people into --no-verify.
+# Runs scripts/check-changes.sh on the files that the pushed commits change:
+# ruff or isort, YAML validation and shellcheck on those files, then
+# `mypy f1r3fly` and the unit tier. These are the pre-commit checks; running
+# them again catches commits made with --no-verify or in a checkout without
+# hooks. The integration tier is NOT run here: it needs a node binary and
+# minutes of wall time.
 #
 # Installation (run from repo root):
 #   ./scripts/setup-hooks.sh           # Recommended: uses git core.hooksPath
@@ -14,8 +16,8 @@
 # To bypass (use sparingly): git push --no-verify
 #
 # Environment variables:
-#   SKIP_TESTS=1         - Skip the unit tests
-#   SKIP_MYPY=1          - Skip mypy
+#   SKIP_LINT=1          - Skip all checks
+#   (and the SKIP_* variables of scripts/check-changes.sh)
 #
 # CI environment detection:
 #   Automatically skips in CI environments (CI, GITLAB_CI, GITHUB_ACTIONS)
@@ -26,22 +28,23 @@ set -uo pipefail
 
 # Colors
 RED='\033[0;31m'
-GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
 CYAN='\033[0;36m'
 NC='\033[0m'
 
 # Hooks run from the top level of the working tree, but be explicit rather
-# than relying on it: a wrong cwd would collect nothing and "pass".
+# than relying on it: a wrong cwd would check nothing and "pass".
 REPO_ROOT="$(git rev-parse --show-toplevel)" || exit 0
 cd "$REPO_ROOT" || exit 0
-
-SKIP_TESTS="${SKIP_TESTS:-0}"
-SKIP_MYPY="${SKIP_MYPY:-0}"
 
 # Skip in CI environments (checks run separately in the pipeline)
 if [ -n "${CI:-}" ] || [ -n "${GITLAB_CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then
     echo "Skipping pre-push hooks in CI environment"
+    exit 0
+fi
+
+if [[ "${SKIP_LINT:-0}" == "1" ]]; then
+    echo -e "${YELLOW}Skipping all pre-push checks (SKIP_LINT=1)${NC}"
     exit 0
 fi
 
@@ -51,7 +54,7 @@ remote_name="${1:-origin}"
 zero="0000000000000000000000000000000000000000"
 
 # Check if there are actually new commits to push. A ref whose local OID is
-# all zeros is a deletion: there is no new code to test.
+# all zeros is a deletion: there is no new code to check.
 has_new_commits=0
 push_info=""
 while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
@@ -90,62 +93,38 @@ if refs_already_on_remote; then
     exit 1
 fi
 
-# The project's Python: the active virtualenv, then a repository venv, then
-# python3 on PATH.
-if [[ -n "${VIRTUAL_ENV:-}" && -x "$VIRTUAL_ENV/bin/python" ]]; then
-    py="$VIRTUAL_ENV/bin/python"
-elif [[ -x "$REPO_ROOT/.venv/bin/python" ]]; then
-    py="$REPO_ROOT/.venv/bin/python"
-elif [[ -x "$REPO_ROOT/venv/bin/python" ]]; then
-    py="$REPO_ROOT/venv/bin/python"
-else
-    py="python3"
-fi
-has_module() { "$py" -c "import $1" > /dev/null 2>&1; }
-
-FAILED=0
-
-if [[ "$SKIP_TESTS" == "1" ]]; then
-    echo -e "${YELLOW}pre-push: skipping unit tests (SKIP_TESTS=1)${NC}"
-elif ! has_module pytest; then
-    # Announce rather than silently pass: a hook that cannot verify must not
-    # look like a hook that verified.
-    echo -e "${YELLOW}pre-push: pytest is not installed in $py; SKIPPING unit tests.${NC}" >&2
-    echo "pre-push: run pip install -e '.[dev]', or push with --no-verify to acknowledge." >&2
-else
-    echo -e "${CYAN}pre-push: running unit tests...${NC}"
-    # Capture pytest's status directly. Do NOT wrap this in `if ... fi` and
-    # read $? afterwards: that yields the `if` statement's status (0).
-    "$py" -m pytest -q
-    rc=$?
-    if [ "$rc" -eq 5 ]; then
-        # pytest exits 5 when it collected nothing: the suite vanished, which
-        # is the outcome this hook exists to prevent.
-        echo -e "${RED}pre-push: pytest collected NO tests. That usually means the path or pytest config changed.${NC}" >&2
-        FAILED=1
-    elif [ "$rc" -ne 0 ]; then
-        echo -e "${RED}pre-push: unit tests failed (pytest exit $rc).${NC}" >&2
-        FAILED=1
+# The commit each pushed ref is compared against: the remote's current
+# commit when this clone has it, otherwise (a new branch, or a remote commit
+# not fetched yet) the merge base with the remote's default branch.
+default_branch=$(git rev-parse --verify --quiet "refs/remotes/$remote_name/HEAD") ||
+    default_branch=$(git rev-parse --verify --quiet "refs/remotes/$remote_name/main") ||
+    default_branch=""
+ranges=()
+while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
+    [ -z "$local_ref" ] && continue
+    [ "$local_oid" = "$zero" ] && continue
+    base=""
+    if [ "$remote_oid" != "$zero" ] && git cat-file -e "$remote_oid^{commit}" 2> /dev/null; then
+        base="$remote_oid"
+    elif [ -n "$default_branch" ]; then
+        base=$(git merge-base "$local_oid" "$default_branch" 2> /dev/null) || base=""
     fi
-fi
-
-if [[ "$SKIP_MYPY" == "1" ]]; then
-    echo -e "${YELLOW}pre-push: skipping mypy (SKIP_MYPY=1)${NC}"
-elif ! has_module mypy; then
-    echo -e "${YELLOW}pre-push: mypy is not installed in $py; SKIPPING mypy.${NC}" >&2
-else
-    echo -e "${CYAN}pre-push: running mypy f1r3fly...${NC}"
-    "$py" -m mypy f1r3fly
-    rc=$?
-    if [ "$rc" -ne 0 ]; then
-        echo -e "${RED}pre-push: mypy failed (exit $rc).${NC}" >&2
-        FAILED=1
+    if [ -z "$base" ]; then
+        # No common history to diff against: check every tracked file.
+        ranges=()
+        break
     fi
-fi
+    ranges+=("$base" "$local_oid")
+done <<< "$push_info"
 
-if [ "$FAILED" -ne 0 ]; then
-    echo "pre-push: push aborted. Fix the failures, or bypass this once with: git push --no-verify" >&2
-    exit 1
+if [ ${#ranges[@]} -gt 0 ]; then
+    CHECK_NAME=pre-push "$REPO_ROOT/scripts/check-changes.sh" --range "${ranges[@]}"
+else
+    CHECK_NAME=pre-push "$REPO_ROOT/scripts/check-changes.sh" --all
 fi
-echo -e "${GREEN}pre-push: all checks passed.${NC}"
-exit 0
+rc=$?
+if [ "$rc" -eq 0 ]; then
+    exit 0
+fi
+echo -e "${RED}Push aborted.${NC} Fix the failures, or bypass this once with: git push --no-verify" >&2
+exit 1

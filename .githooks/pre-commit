@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# pre-commit hook - Run fast lint checks on staged files
+# pre-commit hook - Run linting, static analysis and the unit tests
 #
-# Checks staged Python files with ruff (lint + format check) when
-# pyproject.toml configures ruff, and with isort otherwise. Validates staged
-# YAML files. Check only: this hook never rewrites or re-stages files.
+# Runs scripts/check-changes.sh on the staged files: ruff or isort, YAML
+# validation and shellcheck on the staged files, then `mypy f1r3fly` and the
+# unit tier. See that script for the checks and their SKIP_* variables.
 #
 # Installation (run from repo root):
 #   ./scripts/setup-hooks.sh           # Recommended: uses git core.hooksPath
@@ -14,9 +14,7 @@
 #
 # Environment variables:
 #   SKIP_LINT=1          - Skip all checks
-#   SKIP_RUFF=1          - Skip ruff lint (or isort, before ruff is configured)
-#   SKIP_FORMAT=1        - Skip ruff format check
-#   SKIP_YAML=1          - Skip YAML validation
+#   (and the SKIP_* variables of scripts/check-changes.sh)
 #
 # CI environment detection:
 #   Automatically skips in CI environments (CI, GITLAB_CI, GITHUB_ACTIONS)
@@ -25,20 +23,11 @@
 
 set -euo pipefail
 
-# Colors
-RED='\033[0;31m'
-GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
-CYAN='\033[0;36m'
+RED='\033[0;31m'
 NC='\033[0m'
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-cd "$REPO_ROOT"
-
-SKIP_LINT="${SKIP_LINT:-0}"
-SKIP_RUFF="${SKIP_RUFF:-0}"
-SKIP_FORMAT="${SKIP_FORMAT:-0}"
-SKIP_YAML="${SKIP_YAML:-0}"
 
 # Skip in CI
 if [ -n "${CI:-}" ] || [ -n "${GITLAB_CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then
@@ -46,111 +35,19 @@ if [ -n "${CI:-}" ] || [ -n "${GITLAB_CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; 
     exit 0
 fi
 
-if [[ "$SKIP_LINT" == "1" ]]; then
+if [[ "${SKIP_LINT:-0}" == "1" ]]; then
     echo -e "${YELLOW}Skipping all pre-commit checks (SKIP_LINT=1)${NC}"
     exit 0
 fi
 
-# The project's Python: the active virtualenv, then a repository venv, then
-# python3 on PATH.
-if [[ -n "${VIRTUAL_ENV:-}" && -x "$VIRTUAL_ENV/bin/python" ]]; then
-    py="$VIRTUAL_ENV/bin/python"
-elif [[ -x "$REPO_ROOT/.venv/bin/python" ]]; then
-    py="$REPO_ROOT/.venv/bin/python"
-elif [[ -x "$REPO_ROOT/venv/bin/python" ]]; then
-    py="$REPO_ROOT/venv/bin/python"
-else
-    py="python3"
-fi
-has_module() { "$py" -c "import $1" > /dev/null 2>&1; }
-
-# Staged files that still exist. f1r3fly/pb/ is generated code, which the
-# linters exclude.
-py_files=()
-while IFS= read -r f; do
-    [[ "$f" == f1r3fly/pb/* ]] || py_files+=("$f")
-done < <(git diff --cached --name-only --diff-filter=d -- '*.py' '*.pyi')
-yaml_files=()
-while IFS= read -r f; do
-    yaml_files+=("$f")
-done < <(git diff --cached --name-only --diff-filter=d -- '*.yml' '*.yaml')
-
-if [[ ${#py_files[@]} -eq 0 && ${#yaml_files[@]} -eq 0 ]]; then
+if git diff --cached --quiet; then
     exit 0
 fi
 
-echo ""
-echo -e "${CYAN}Running pre-commit checks...${NC}"
-echo "================================"
-
-FAILED=0
-
-# report LABEL MESSAGE: print one result line
-report() { echo -e "  ${CYAN}[$1]${NC}  $2"; }
-
-run_check() {
-    # run_check LABEL COMMAND...: run COMMAND, print PASS or its output
-    local label="$1"
-    shift
-    local out
-    out=$(mktemp)
-    if "$@" > "$out" 2>&1; then
-        report "$label" "${GREEN}PASS${NC} (${#py_files[@]} files)"
-    else
-        report "$label" "${RED}FAIL${NC}"
-        echo ""
-        cat "$out"
-        echo ""
-        FAILED=1
-    fi
-    rm -f "$out"
-}
-
-if [[ ${#py_files[@]} -gt 0 ]]; then
-    if grep -q '^\[tool\.ruff' pyproject.toml 2> /dev/null; then
-        if ! has_module ruff; then
-            report "ruff" "${YELLOW}SKIP${NC} (ruff not installed in $py)"
-        else
-            [[ "$SKIP_RUFF" == "1" ]] || run_check "ruff lint" "$py" -m ruff check "${py_files[@]}"
-            [[ "$SKIP_FORMAT" == "1" ]] || run_check "ruff format" "$py" -m ruff format --check "${py_files[@]}"
-        fi
-    elif [[ "$SKIP_RUFF" != "1" ]]; then
-        if has_module isort; then
-            run_check "isort" "$py" -m isort --check-only "${py_files[@]}"
-        else
-            report "isort" "${YELLOW}SKIP${NC} (isort not installed in $py)"
-        fi
-    fi
-fi
-
-if [[ ${#yaml_files[@]} -gt 0 && "$SKIP_YAML" != "1" ]]; then
-    if ! has_module yaml; then
-        report "yaml" "${YELLOW}SKIP${NC} (pyyaml not installed in $py)"
-    else
-        yaml_failed=0
-        for yaml_file in "${yaml_files[@]}"; do
-            if ! "$py" -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$yaml_file" > /dev/null 2>&1; then
-                report "yaml" "${yaml_file} ${RED}FAIL${NC} (invalid YAML)"
-                yaml_failed=1
-            fi
-        done
-        if [[ $yaml_failed -eq 0 ]]; then
-            report "yaml" "${GREEN}PASS${NC} (${#yaml_files[@]} files)"
-        else
-            FAILED=1
-        fi
-    fi
-fi
-
-echo "================================"
-if [[ $FAILED -eq 0 ]]; then
-    echo -e "${GREEN}All pre-commit checks passed.${NC}"
-    echo ""
+if CHECK_NAME=pre-commit "$REPO_ROOT/scripts/check-changes.sh" --staged; then
     exit 0
 fi
-echo -e "${RED}Pre-commit checks failed! Commit aborted.${NC}"
-echo ""
-echo "Fix the issues (for ruff: ruff check --fix, ruff format), stage, and try again."
+echo -e "${RED}Commit aborted.${NC} Stage the fixes and commit again."
 echo "To bypass (not recommended): git commit --no-verify"
 echo ""
 exit 1

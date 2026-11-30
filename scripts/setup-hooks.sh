@@ -6,7 +6,8 @@
 #   1. core.hooksPath (recommended) - points git directly at .githooks/
 #   2. copy - copies hooks to .git/hooks/ (traditional approach)
 #
-# The hooks run the project's dev tools (pytest, mypy, ruff or isort, pyyaml)
+# The hooks (through scripts/check-changes.sh) run the project's dev tools
+# (pytest, mypy, ruff or isort, pyyaml) and shellcheck. They take the Python tools
 # from the Python they resolve: the active virtualenv, then .venv/, then
 # venv/, then python3. After installing, this script checks that Python and,
 # when tools are missing, creates venv/ and installs the dev extras into it,
@@ -76,6 +77,14 @@ show_tools() {
     else
         echo -e "Tools: ${YELLOW}missing $missing${NC} (the hooks skip those checks)"
     fi
+    shellcheck_note
+}
+
+# The shell linter is a system package, not a pip package: report it only.
+shellcheck_note() {
+    if ! command -v shellcheck >/dev/null 2>&1; then
+        echo -e "${YELLOW}shellcheck is not on PATH${NC}; the hooks skip shell script linting (brew or apt install shellcheck)"
+    fi
 }
 
 # Make sure the hooks' Python has their tools. Creates or completes venv/;
@@ -87,8 +96,10 @@ ensure_tools() {
     echo ""
     if [[ -z "$missing" ]]; then
         echo -e "${GREEN}Hook tools present${NC} in $py ($(required_modules))"
+        shellcheck_note
         return 0
     fi
+    shellcheck_note
     echo -e "${YELLOW}The hooks' Python ($py) is missing: $missing${NC}"
     if [[ "$no_venv" == "1" ]]; then
         echo "Install them with: pip install -e '.[dev]' (in the environment the hooks use)"
