@@ -15,8 +15,8 @@ See `pyproject.toml` for information about 3rd party library dependencies.
 
 | Module | Description |
 |--------|-------------|
-| `client.py` | `F1r3flyClient` -- gRPC client for deploy, block query, data query, deploy finalization status, status, bond status, file upload/download |
-| `crypto.py` | `PrivateKey`, `PublicKey` -- SECP256k1 key handling, vault address derivation |
+| `client.py` | `F1r3flyClient` -- gRPC client for deploy, block query, data query, deploy finalization status, status, bond status; `casper_protocol_version(status)` / `F1r3flyClient.casper_protocol_version()` -- the node's Casper protocol version, 1 when the node does not report it (node `dev`) |
+| `crypto.py` | `PrivateKey`, `PublicKey` -- SECP256k1 key handling, vault address derivation; `gen_block_hash_from_block`, `block_commitment`, `commitment_hash` -- the node's Merkle block hash (scheme v3) and the block commitment slash evidence carries |
 | `par.py` | `par_as_string`, `par_as_int`, `par_as_map`, etc. -- type-safe extraction from Rholang Par protobuf messages |
 | `polling.py` | `poll_until`, `deploy_and_read`, `wait_for_finalized`, `wait_for_deploy_finalized`, `deploy_with_fallback` -- polling and deploy workflow utilities |
 | `deploy.py` | `check_deploy_succeeded`, `check_deploy_errored`, `find_deploy_in_block` -- deploy result inspection |
@@ -89,12 +89,20 @@ Note: Some examples require a running F1R3fly Node instance to connect to.
 
 To update protocol buffers from upstream run:
 
-    ./update-protobufs
+    ./update-protobufs [NODE_SOURCE] [NODE_REF]
     ./update-generated
 
-This first command will fetch latest F1R3fly `*.proto` files from `main` branch
-into `./protobuf` directory. The second command will generate gRPC Python code
-corresponding to the protcol buffers into `f1r3fly.pb` package (`./f1r3fly/pb`).
+The first command replaces `./protobuf` with the `*.proto` files of
+[f1r3node-rust](https://github.com/F1R3FLY-io/f1r3node-rust) at `NODE_REF`
+(default `dev`; `NODE_SOURCE` may be a local clone) and records the node commit
+in `protobuf/SOURCE`. The second command generates gRPC Python code for them
+into the `f1r3fly.pb` package (`./f1r3fly/pb`). Use the `grpcio-tools` and
+`mypy-protobuf` versions pinned in `pyproject.toml` so unchanged protos
+regenerate byte for byte.
+
+The block hash in `crypto.py` must match the node's: after updating protobufs,
+run `f1r3fly/tests/test_block_hash.py`, whose fixtures are blocks a node
+produced (`f1r3fly/tests/resources/blocks/SOURCE` names its revision).
 
 ### Running Tests and Linting
 

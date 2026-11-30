@@ -59,6 +59,10 @@ message ScalaPbOptions {
   // and enum companions.
   optional string object_name = 10;
 
+  // Custom annotations or modifiers to add to the file-level object that extends
+  // GeneratedFileObject. Can also be inherited through package-scoped options.
+  repeated string object_annotations = 33;
+
   // Whether to apply the options only to this file, or for the entire package (and its subpackages)
   enum OptionsScope {
     // Apply the options for this file only (default)
@@ -187,6 +191,24 @@ message ScalaPbOptions {
   // Makes constructor parameters public, including defaults and TypeMappers.
   optional bool public_constructor_parameters = 29;
 
+  // Use the resolved protobuf Java UTF-8 validation policy when parsing strings.
+  // Defaults to false to preserve ScalaPB's legacy always-validating behavior.
+  // Nonvalidating strings replace malformed UTF-8 and cannot preserve its bytes.
+  // Map strings always validate. Applies to binary message fields, not extensions.
+  optional bool use_schema_utf8_validation = 30 [default=false];
+
+  // If true, string fields are generated as LazyField[String] to avoid
+  // allocations when parsing.
+  optional bool lazy_utf8_string_fields = 31;
+
+  // Honor schema enum openness in proto2 binary parsing and Java conversions.
+  // Defaults to false for proto2: unknown enum numbers remain Unrecognized field values.
+  // Editions always honor schema enum openness, regardless of this option.
+  // When enabled, unknown closed values (or entire map entries) go to unknown fields.
+  // Imported open enums remain open. Applies to proto2 messages in this file;
+  // can also be inherited from package options.
+  optional bool proto2_closed_enums = 32 [default=false];
+
   // For use in tests only. Inhibit Java conversions even when when generator parameters
   // request for it.
   optional bool test_only_no_java_conversions = 999;
@@ -243,6 +265,23 @@ message MessageOptions {
 
   // Additional traits to mixin for the empty case object of sealed oneofs.
   repeated string sealed_oneof_empty_extends = 13;
+
+  // If true, string fields are generated as LazyField[String] to avoid
+  // allocations when parsing. If set, this overrides the file-level setting.
+  optional bool lazy_utf8_string_fields = 14;
+
+  enum SealedOneofStyle {
+    // Preserve name-based detection: sealed_value or sealed_value_optional.
+    INFER = 0;
+    // Generate a sealed trait with an Empty case representing absence.
+    WITH_EMPTY = 1;
+    // Generate a sealed trait whose absence is represented by Option.
+    OPTIONAL = 2;
+  }
+
+  // Explicit styles enable sealed oneofs regardless of the oneof's name and
+  // override the naming convention. The existing sealed-oneof rules still apply.
+  optional SealedOneofStyle sealed_oneof_style = 15 [default = INFER];
 
   extensions 1000 to max;
 }
@@ -334,6 +373,9 @@ message EnumOptions {
 
   // Custom annotations to add to the generated Unrecognized case class.
   repeated string unrecognized_annotations = 6;
+
+  // Custom annotations or modifiers to add to the generated enum companion object.
+  repeated string companion_annotations = 7;
 
   extensions 1000 to max;
 }

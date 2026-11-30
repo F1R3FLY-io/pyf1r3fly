@@ -218,6 +218,7 @@ class ScalaPbOptions(_message.Message):
     COLLECTION_TYPE_FIELD_NUMBER: _builtins.int
     PRESERVE_UNKNOWN_FIELDS_FIELD_NUMBER: _builtins.int
     OBJECT_NAME_FIELD_NUMBER: _builtins.int
+    OBJECT_ANNOTATIONS_FIELD_NUMBER: _builtins.int
     SCOPE_FIELD_NUMBER: _builtins.int
     LENSES_FIELD_NUMBER: _builtins.int
     RETAIN_SOURCE_CODE_INFO_FIELD_NUMBER: _builtins.int
@@ -237,6 +238,9 @@ class ScalaPbOptions(_message.Message):
     GETTERS_FIELD_NUMBER: _builtins.int
     SCALA3_SOURCES_FIELD_NUMBER: _builtins.int
     PUBLIC_CONSTRUCTOR_PARAMETERS_FIELD_NUMBER: _builtins.int
+    USE_SCHEMA_UTF8_VALIDATION_FIELD_NUMBER: _builtins.int
+    LAZY_UTF8_STRING_FIELDS_FIELD_NUMBER: _builtins.int
+    PROTO2_CLOSED_ENUMS_FIELD_NUMBER: _builtins.int
     TEST_ONLY_NO_JAVA_CONVERSIONS_FIELD_NUMBER: _builtins.int
     package_name: _builtins.str
     """If set then it overrides the java_package and package."""
@@ -313,6 +317,24 @@ class ScalaPbOptions(_message.Message):
     """Generate sources that are compatible with Scala 3"""
     public_constructor_parameters: _builtins.bool
     """Makes constructor parameters public, including defaults and TypeMappers."""
+    use_schema_utf8_validation: _builtins.bool
+    """Use the resolved protobuf Java UTF-8 validation policy when parsing strings.
+    Defaults to false to preserve ScalaPB's legacy always-validating behavior.
+    Nonvalidating strings replace malformed UTF-8 and cannot preserve its bytes.
+    Map strings always validate. Applies to binary message fields, not extensions.
+    """
+    lazy_utf8_string_fields: _builtins.bool
+    """If true, string fields are generated as LazyField[String] to avoid
+    allocations when parsing.
+    """
+    proto2_closed_enums: _builtins.bool
+    """Honor schema enum openness in proto2 binary parsing and Java conversions.
+    Defaults to false for proto2: unknown enum numbers remain Unrecognized field values.
+    Editions always honor schema enum openness, regardless of this option.
+    When enabled, unknown closed values (or entire map entries) go to unknown fields.
+    Imported open enums remain open. Applies to proto2 messages in this file;
+    can also be inherited from package options.
+    """
     test_only_no_java_conversions: _builtins.bool
     """For use in tests only. Inhibit Java conversions even when when generator parameters
     request for it.
@@ -321,6 +343,12 @@ class ScalaPbOptions(_message.Message):
     def preamble(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
         """Text to add to the generated scala file.  This can be used only
         when single_file is true.
+        """
+
+    @_builtins.property
+    def object_annotations(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
+        """Custom annotations or modifiers to add to the file-level object that extends
+        GeneratedFileObject. Can also be inherited through package-scoped options.
         """
 
     @_builtins.property
@@ -357,6 +385,7 @@ class ScalaPbOptions(_message.Message):
         collection_type: _builtins.str | None = ...,
         preserve_unknown_fields: _builtins.bool | None = ...,
         object_name: _builtins.str | None = ...,
+        object_annotations: _abc.Iterable[_builtins.str] | None = ...,
         scope: Global___ScalaPbOptions.OptionsScope.ValueType | None = ...,
         lenses: _builtins.bool | None = ...,
         retain_source_code_info: _builtins.bool | None = ...,
@@ -376,11 +405,14 @@ class ScalaPbOptions(_message.Message):
         getters: _builtins.bool | None = ...,
         scala3_sources: _builtins.bool | None = ...,
         public_constructor_parameters: _builtins.bool | None = ...,
+        use_schema_utf8_validation: _builtins.bool | None = ...,
+        lazy_utf8_string_fields: _builtins.bool | None = ...,
+        proto2_closed_enums: _builtins.bool | None = ...,
         test_only_no_java_conversions: _builtins.bool | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["bytes_type", b"bytes_type", "collection_type", b"collection_type", "enum_strip_prefix", b"enum_strip_prefix", "enum_value_naming", b"enum_value_naming", "flat_package", b"flat_package", "getters", b"getters", "ignore_all_transformations", b"ignore_all_transformations", "java_conversions", b"java_conversions", "lenses", b"lenses", "map_type", b"map_type", "no_default_values_in_constructor", b"no_default_values_in_constructor", "no_primitive_wrappers", b"no_primitive_wrappers", "object_name", b"object_name", "package_name", b"package_name", "preserve_unknown_fields", b"preserve_unknown_fields", "primitive_wrappers", b"primitive_wrappers", "public_constructor_parameters", b"public_constructor_parameters", "retain_source_code_info", b"retain_source_code_info", "scala3_sources", b"scala3_sources", "scope", b"scope", "single_file", b"single_file", "test_only_no_java_conversions", b"test_only_no_java_conversions"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["bytes_type", b"bytes_type", "collection_type", b"collection_type", "enum_strip_prefix", b"enum_strip_prefix", "enum_value_naming", b"enum_value_naming", "flat_package", b"flat_package", "getters", b"getters", "ignore_all_transformations", b"ignore_all_transformations", "java_conversions", b"java_conversions", "lazy_utf8_string_fields", b"lazy_utf8_string_fields", "lenses", b"lenses", "map_type", b"map_type", "no_default_values_in_constructor", b"no_default_values_in_constructor", "no_primitive_wrappers", b"no_primitive_wrappers", "object_name", b"object_name", "package_name", b"package_name", "preserve_unknown_fields", b"preserve_unknown_fields", "primitive_wrappers", b"primitive_wrappers", "proto2_closed_enums", b"proto2_closed_enums", "public_constructor_parameters", b"public_constructor_parameters", "retain_source_code_info", b"retain_source_code_info", "scala3_sources", b"scala3_sources", "scope", b"scope", "single_file", b"single_file", "test_only_no_java_conversions", b"test_only_no_java_conversions", "use_schema_utf8_validation", b"use_schema_utf8_validation"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["aux_enum_options", b"aux_enum_options", "aux_enum_value_options", b"aux_enum_value_options", "aux_field_options", b"aux_field_options", "aux_message_options", b"aux_message_options", "bytes_type", b"bytes_type", "collection_type", b"collection_type", "enum_strip_prefix", b"enum_strip_prefix", "enum_value_naming", b"enum_value_naming", "field_transformations", b"field_transformations", "flat_package", b"flat_package", "getters", b"getters", "ignore_all_transformations", b"ignore_all_transformations", "import", b"import", "java_conversions", b"java_conversions", "lenses", b"lenses", "map_type", b"map_type", "no_default_values_in_constructor", b"no_default_values_in_constructor", "no_primitive_wrappers", b"no_primitive_wrappers", "object_name", b"object_name", "package_name", b"package_name", "preamble", b"preamble", "preprocessors", b"preprocessors", "preserve_unknown_fields", b"preserve_unknown_fields", "primitive_wrappers", b"primitive_wrappers", "public_constructor_parameters", b"public_constructor_parameters", "retain_source_code_info", b"retain_source_code_info", "scala3_sources", b"scala3_sources", "scope", b"scope", "single_file", b"single_file", "test_only_no_java_conversions", b"test_only_no_java_conversions"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["aux_enum_options", b"aux_enum_options", "aux_enum_value_options", b"aux_enum_value_options", "aux_field_options", b"aux_field_options", "aux_message_options", b"aux_message_options", "bytes_type", b"bytes_type", "collection_type", b"collection_type", "enum_strip_prefix", b"enum_strip_prefix", "enum_value_naming", b"enum_value_naming", "field_transformations", b"field_transformations", "flat_package", b"flat_package", "getters", b"getters", "ignore_all_transformations", b"ignore_all_transformations", "import", b"import", "java_conversions", b"java_conversions", "lazy_utf8_string_fields", b"lazy_utf8_string_fields", "lenses", b"lenses", "map_type", b"map_type", "no_default_values_in_constructor", b"no_default_values_in_constructor", "no_primitive_wrappers", b"no_primitive_wrappers", "object_annotations", b"object_annotations", "object_name", b"object_name", "package_name", b"package_name", "preamble", b"preamble", "preprocessors", b"preprocessors", "preserve_unknown_fields", b"preserve_unknown_fields", "primitive_wrappers", b"primitive_wrappers", "proto2_closed_enums", b"proto2_closed_enums", "public_constructor_parameters", b"public_constructor_parameters", "retain_source_code_info", b"retain_source_code_info", "scala3_sources", b"scala3_sources", "scope", b"scope", "single_file", b"single_file", "test_only_no_java_conversions", b"test_only_no_java_conversions", "use_schema_utf8_validation", b"use_schema_utf8_validation"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___ScalaPbOptions: _TypeAlias = ScalaPbOptions  # noqa: Y015
@@ -388,6 +420,27 @@ Global___ScalaPbOptions: _TypeAlias = ScalaPbOptions  # noqa: Y015
 @_typing.final
 class MessageOptions(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
+
+    class _SealedOneofStyle:
+        ValueType = _typing.NewType("ValueType", _builtins.int)
+        V: _TypeAlias = ValueType  # noqa: Y015
+
+    class _SealedOneofStyleEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[MessageOptions._SealedOneofStyle.ValueType], _builtins.type):
+        DESCRIPTOR: _descriptor.EnumDescriptor
+        INFER: MessageOptions._SealedOneofStyle.ValueType  # 0
+        """Preserve name-based detection: sealed_value or sealed_value_optional."""
+        WITH_EMPTY: MessageOptions._SealedOneofStyle.ValueType  # 1
+        """Generate a sealed trait with an Empty case representing absence."""
+        OPTIONAL: MessageOptions._SealedOneofStyle.ValueType  # 2
+        """Generate a sealed trait whose absence is represented by Option."""
+
+    class SealedOneofStyle(_SealedOneofStyle, metaclass=_SealedOneofStyleEnumTypeWrapper): ...
+    INFER: MessageOptions.SealedOneofStyle.ValueType  # 0
+    """Preserve name-based detection: sealed_value or sealed_value_optional."""
+    WITH_EMPTY: MessageOptions.SealedOneofStyle.ValueType  # 1
+    """Generate a sealed trait with an Empty case representing absence."""
+    OPTIONAL: MessageOptions.SealedOneofStyle.ValueType  # 2
+    """Generate a sealed trait whose absence is represented by Option."""
 
     EXTENDS_FIELD_NUMBER: _builtins.int
     COMPANION_EXTENDS_FIELD_NUMBER: _builtins.int
@@ -402,6 +455,8 @@ class MessageOptions(_message.Message):
     DERIVES_FIELD_NUMBER: _builtins.int
     SEALED_ONEOF_DERIVES_FIELD_NUMBER: _builtins.int
     SEALED_ONEOF_EMPTY_EXTENDS_FIELD_NUMBER: _builtins.int
+    LAZY_UTF8_STRING_FIELDS_FIELD_NUMBER: _builtins.int
+    SEALED_ONEOF_STYLE_FIELD_NUMBER: _builtins.int
     type: _builtins.str
     """All instances of this message will be converted to this type. An implicit TypeMapper
     must be present.
@@ -414,6 +469,14 @@ class MessageOptions(_message.Message):
     """If true, no default values will be generated in message constructors.
     If set (to true or false), the message-level setting overrides the
     file-level value, and can be overridden by the field-level setting.
+    """
+    lazy_utf8_string_fields: _builtins.bool
+    """If true, string fields are generated as LazyField[String] to avoid
+    allocations when parsing. If set, this overrides the file-level setting.
+    """
+    sealed_oneof_style: Global___MessageOptions.SealedOneofStyle.ValueType
+    """Explicit styles enable sealed oneofs regardless of the oneof's name and
+    override the naming convention. The existing sealed-oneof rules still apply.
     """
     @_builtins.property
     def extends(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
@@ -471,10 +534,12 @@ class MessageOptions(_message.Message):
         derives: _abc.Iterable[_builtins.str] | None = ...,
         sealed_oneof_derives: _abc.Iterable[_builtins.str] | None = ...,
         sealed_oneof_empty_extends: _abc.Iterable[_builtins.str] | None = ...,
+        lazy_utf8_string_fields: _builtins.bool | None = ...,
+        sealed_oneof_style: Global___MessageOptions.SealedOneofStyle.ValueType | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["no_box", b"no_box", "no_default_values_in_constructor", b"no_default_values_in_constructor", "type", b"type"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["lazy_utf8_string_fields", b"lazy_utf8_string_fields", "no_box", b"no_box", "no_default_values_in_constructor", b"no_default_values_in_constructor", "sealed_oneof_style", b"sealed_oneof_style", "type", b"type"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["annotations", b"annotations", "companion_annotations", b"companion_annotations", "companion_extends", b"companion_extends", "derives", b"derives", "extends", b"extends", "no_box", b"no_box", "no_default_values_in_constructor", b"no_default_values_in_constructor", "sealed_oneof_companion_extends", b"sealed_oneof_companion_extends", "sealed_oneof_derives", b"sealed_oneof_derives", "sealed_oneof_empty_extends", b"sealed_oneof_empty_extends", "sealed_oneof_extends", b"sealed_oneof_extends", "type", b"type", "unknown_fields_annotations", b"unknown_fields_annotations"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["annotations", b"annotations", "companion_annotations", b"companion_annotations", "companion_extends", b"companion_extends", "derives", b"derives", "extends", b"extends", "lazy_utf8_string_fields", b"lazy_utf8_string_fields", "no_box", b"no_box", "no_default_values_in_constructor", b"no_default_values_in_constructor", "sealed_oneof_companion_extends", b"sealed_oneof_companion_extends", "sealed_oneof_derives", b"sealed_oneof_derives", "sealed_oneof_empty_extends", b"sealed_oneof_empty_extends", "sealed_oneof_extends", b"sealed_oneof_extends", "sealed_oneof_style", b"sealed_oneof_style", "type", b"type", "unknown_fields_annotations", b"unknown_fields_annotations"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___MessageOptions: _TypeAlias = MessageOptions  # noqa: Y015
@@ -596,6 +661,7 @@ class EnumOptions(_message.Message):
     BASE_ANNOTATIONS_FIELD_NUMBER: _builtins.int
     RECOGNIZED_ANNOTATIONS_FIELD_NUMBER: _builtins.int
     UNRECOGNIZED_ANNOTATIONS_FIELD_NUMBER: _builtins.int
+    COMPANION_ANNOTATIONS_FIELD_NUMBER: _builtins.int
     type: _builtins.str
     """All instances of this enum will be converted to this type. An implicit TypeMapper
     must be present.
@@ -620,6 +686,10 @@ class EnumOptions(_message.Message):
     def unrecognized_annotations(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
         """Custom annotations to add to the generated Unrecognized case class."""
 
+    @_builtins.property
+    def companion_annotations(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
+        """Custom annotations or modifiers to add to the generated enum companion object."""
+
     def __init__(
         self,
         *,
@@ -629,10 +699,11 @@ class EnumOptions(_message.Message):
         base_annotations: _abc.Iterable[_builtins.str] | None = ...,
         recognized_annotations: _abc.Iterable[_builtins.str] | None = ...,
         unrecognized_annotations: _abc.Iterable[_builtins.str] | None = ...,
+        companion_annotations: _abc.Iterable[_builtins.str] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["type", b"type"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["base_annotations", b"base_annotations", "companion_extends", b"companion_extends", "extends", b"extends", "recognized_annotations", b"recognized_annotations", "type", b"type", "unrecognized_annotations", b"unrecognized_annotations"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["base_annotations", b"base_annotations", "companion_annotations", b"companion_annotations", "companion_extends", b"companion_extends", "extends", b"extends", "recognized_annotations", b"recognized_annotations", "type", b"type", "unrecognized_annotations", b"unrecognized_annotations"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___EnumOptions: _TypeAlias = EnumOptions  # noqa: Y015
