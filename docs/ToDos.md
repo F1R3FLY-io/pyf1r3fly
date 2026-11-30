@@ -29,11 +29,8 @@ This document tracks implementation work through **epics** (logical groupings of
 - Completed work: `docs/CompletedTasks.md`
 - Backlog: `docs/Backlog.md`
 
-**For LLM assistance in multi-repo workspace:**
-See [Task Tracking Standard](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/task-tracking-standard.md)
-
-**For reference (GitLab):**
-[Task Tracking Standard](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/task-tracking-standard.md)
+**Task structure standard:** `docs/common/epic-task-structure.md` in the
+workspace profile repository. See "Workspace references" at the end of this file.
 
 ---
 
@@ -150,7 +147,7 @@ The parser accepts only these four values. For a task that waits for review, kee
 ## Workflow
 
 1. **Find next task**: Use `/nextTask` to identify the highest priority unclaimed task
-2. **Claim task**: Set `claimed_by` using [Implementer Identification](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/stigmergic-collaboration.md) format and `status: in_progress`
+2. **Claim task**: Set `claimed_by` in the Implementer Identification format (`docs/common/stigmergic-collaboration.md` in the workspace profile; see "Workspace references") and set `status: in_progress`
 3. **Implement**: Use `/implement` to execute with full context
 4. **Complete**: Mark `status: complete` when acceptance criteria met
 5. **Move epic**: When all tasks complete, move epic to `docs/CompletedTasks.md`
@@ -162,4 +159,38 @@ The parser accepts only these four values. For a task that waits for review, kee
 - **User Stories:** `docs/UserStories.md`
 - **Completed Work:** `docs/CompletedTasks.md`
 - **Backlog:** `docs/Backlog.md`
-- **MR/PR Tracking Standard:** [docs/common/todos-mr_pr-tracking-standard.md](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/todos-mr_pr-tracking-standard.md)
+- **MR/PR Tracking Standard:** `docs/common/todos-mr_pr-tracking-standard.md` in the workspace profile (see "Workspace references")
+
+---
+
+## Workspace references
+
+```yaml cross-reference
+reference:
+  purpose: current
+  repository: https://gitlab.com/smart-assets.io/gitlab-profile
+  checkout: ../../../SA/top-level-gitlab-profile
+  revision: master
+  path: docs/common/epic-task-structure.md
+  url: https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/epic-task-structure.md
+```
+
+```yaml cross-reference
+reference:
+  purpose: current
+  repository: https://gitlab.com/smart-assets.io/gitlab-profile
+  checkout: ../../../SA/top-level-gitlab-profile
+  revision: master
+  path: docs/common/stigmergic-collaboration.md
+  url: https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/stigmergic-collaboration.md
+```
+
+```yaml cross-reference
+reference:
+  purpose: current
+  repository: https://gitlab.com/smart-assets.io/gitlab-profile
+  checkout: ../../../SA/top-level-gitlab-profile
+  revision: master
+  path: docs/common/todos-mr_pr-tracking-standard.md
+  url: https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/todos-mr_pr-tracking-standard.md
+```

@@ -42,9 +42,19 @@ releases:
 
 # <Repo Name> Roadmap
 
-> This file is governed by the [Roadmap, Release Date, and Version Normalization Standard](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/roadmap-release-normalization-standard.md).
+> This file is governed by the Roadmap, Release Date, and Version Normalization Standard (`docs/common/roadmap-release-normalization-standard.md` in the workspace profile; see the record below).
 > Update the `updated:` frontmatter field whenever this file is edited.
 > Nearest-term releases MAY carry a calendar `target_date` but SHOULD at least reference an implementation sequence; future-quarters entries MAY use the `YYYY-QN` quarter form.
+
+```yaml cross-reference
+reference:
+  purpose: current
+  repository: https://gitlab.com/smart-assets.io/gitlab-profile
+  checkout: ../../../SA/top-level-gitlab-profile
+  revision: master
+  path: docs/common/roadmap-release-normalization-standard.md
+  url: https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/roadmap-release-normalization-standard.md
+```
 
 ## Current Focus
 

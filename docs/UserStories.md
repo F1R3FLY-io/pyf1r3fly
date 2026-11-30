@@ -29,7 +29,8 @@ This document captures user stories that drive feature development. User stories
 > As a [persona], I want [capability] so that [benefit].
 
 **User Stories Standard Reference** (canonical):
-[user-stories-standard.md](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/user-stories-standard.md)
+`docs/common/user-stories-standard.md` in the workspace profile repository.
+See "Workspace references" at the end of this file.
 
 ---
 
@@ -91,4 +92,18 @@ User stories capture the **why** (user need and benefit). Epics capture the **wh
 
 - **Task Tracking:** `docs/ToDos.md`
 - **Completed Work:** `docs/CompletedTasks.md`
-- **User Stories Standard** (canonical): [user-stories-standard.md](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/user-stories-standard.md)
+- **User Stories Standard** (canonical): `docs/common/user-stories-standard.md` in the workspace profile (see "Workspace references")
+
+---
+
+## Workspace references
+
+```yaml cross-reference
+reference:
+  purpose: current
+  repository: https://gitlab.com/smart-assets.io/gitlab-profile
+  checkout: ../../../SA/top-level-gitlab-profile
+  revision: master
+  path: docs/common/user-stories-standard.md
+  url: https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/user-stories-standard.md
+```

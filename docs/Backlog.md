@@ -24,11 +24,8 @@ This document captures deferred work, future ideas, and low-priority items that 
 - Completed work: `docs/CompletedTasks.md`
 - Deferred work: This file (`docs/Backlog.md`)
 
-**For LLM assistance in multi-repo workspace:**
-See [Task Tracking Standard](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/task-tracking-standard.md)
-
-**For reference (GitLab):**
-[Task Tracking Standard](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/task-tracking-standard.md)
+**Task structure standard:** `docs/common/epic-task-structure.md` in the
+workspace profile repository. See "Workspace references" at the end of this file.
 
 ---
 
@@ -181,3 +178,17 @@ When a backlog item is ready for active development:
 - **Active Work:** `docs/ToDos.md`
 - **User Stories:** `docs/UserStories.md`
 - **Completed Work:** `docs/CompletedTasks.md`
+
+---
+
+## Workspace references
+
+```yaml cross-reference
+reference:
+  purpose: current
+  repository: https://gitlab.com/smart-assets.io/gitlab-profile
+  checkout: ../../../SA/top-level-gitlab-profile
+  revision: master
+  path: docs/common/epic-task-structure.md
+  url: https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/epic-task-structure.md
+```
