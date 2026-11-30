@@ -79,3 +79,13 @@ ignore_errors = true
 module = "f1r3fly.tests.*"
 ignore_errors = true
 
+
+[tool.pytest.ini_options]
+testpaths = ["f1r3fly/tests"]
+# The unit tier is the default run. The integration tier needs a node binary
+# (F1R3FLY_NODE_BINARY) and runs with `pytest -m integration`, whose -m
+# overrides this one. Deselection, not skips: a run reports no skipped tier.
+addopts = "-m 'not integration'"
+markers = [
+    "integration: needs a live node; f1r3fly/tests/integration starts one from F1R3FLY_NODE_BINARY",
+]
