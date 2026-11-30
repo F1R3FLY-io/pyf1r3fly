@@ -6,11 +6,18 @@
 #   1. core.hooksPath (recommended) - points git directly at .githooks/
 #   2. copy - copies hooks to .git/hooks/ (traditional approach)
 #
+# The hooks run the project's dev tools (pytest, mypy, ruff or isort, pyyaml)
+# from the Python they resolve: the active virtualenv, then .venv/, then
+# venv/, then python3. After installing, this script checks that Python and,
+# when tools are missing, creates venv/ and installs the dev extras into it,
+# so that the hooks verify rather than skip. Pass --no-venv to only report.
+#
 # Usage:
-#   ./scripts/setup-hooks.sh           # Uses core.hooksPath (default)
-#   ./scripts/setup-hooks.sh --copy    # Copies to .git/hooks/
-#   ./scripts/setup-hooks.sh --status  # Show current hook configuration
-#   ./scripts/setup-hooks.sh --remove  # Remove hook configuration
+#   ./scripts/setup-hooks.sh            # Uses core.hooksPath (default)
+#   ./scripts/setup-hooks.sh --copy     # Copies to .git/hooks/
+#   ./scripts/setup-hooks.sh --no-venv  # Install hooks; report missing tools only
+#   ./scripts/setup-hooks.sh --status   # Show current hook configuration
+#   ./scripts/setup-hooks.sh --remove   # Remove hook configuration
 #
 
 set -euo pipefail
@@ -25,7 +32,87 @@ NC='\033[0m'
 # Get repository root
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 HOOKS_SOURCE="$REPO_ROOT/.githooks"
-HOOKS_TARGET="$REPO_ROOT/.git/hooks"
+HOOKS_TARGET="$(git rev-parse --git-path hooks)"
+VENV_DIR="$REPO_ROOT/venv"
+
+# The Python the hooks resolve, in the hooks' own order.
+hook_python() {
+    if [[ -n "${VIRTUAL_ENV:-}" && -x "$VIRTUAL_ENV/bin/python" ]]; then
+        echo "$VIRTUAL_ENV/bin/python"
+    elif [[ -x "$REPO_ROOT/.venv/bin/python" ]]; then
+        echo "$REPO_ROOT/.venv/bin/python"
+    elif [[ -x "$REPO_ROOT/venv/bin/python" ]]; then
+        echo "$REPO_ROOT/venv/bin/python"
+    else
+        echo "python3"
+    fi
+}
+
+# Modules the hooks import. The pre-commit hook uses ruff when pyproject.toml
+# configures it, and isort otherwise.
+required_modules() {
+    if grep -q '^\[tool\.ruff' "$REPO_ROOT/pyproject.toml" 2>/dev/null; then
+        echo "pytest mypy ruff yaml"
+    else
+        echo "pytest mypy isort yaml"
+    fi
+}
+
+missing_modules() {
+    local py="$1" module missing=""
+    for module in $(required_modules); do
+        "$py" -c "import $module" >/dev/null 2>&1 || missing+="$module "
+    done
+    echo "${missing% }"
+}
+
+show_tools() {
+    local py missing
+    py="$(hook_python)"
+    missing="$(missing_modules "$py")"
+    echo "Hook Python: $py"
+    if [[ -z "$missing" ]]; then
+        echo -e "Tools: ${GREEN}all present${NC} ($(required_modules))"
+    else
+        echo -e "Tools: ${YELLOW}missing $missing${NC} (the hooks skip those checks)"
+    fi
+}
+
+# Make sure the hooks' Python has their tools. Creates or completes venv/;
+# never installs into an active virtualenv or a system Python.
+ensure_tools() {
+    local no_venv="$1" py missing
+    py="$(hook_python)"
+    missing="$(missing_modules "$py")"
+    echo ""
+    if [[ -z "$missing" ]]; then
+        echo -e "${GREEN}Hook tools present${NC} in $py ($(required_modules))"
+        return 0
+    fi
+    echo -e "${YELLOW}The hooks' Python ($py) is missing: $missing${NC}"
+    if [[ "$no_venv" == "1" ]]; then
+        echo "Install them with: pip install -e '.[dev]' (in the environment the hooks use)"
+        return 0
+    fi
+    if [[ -n "${VIRTUAL_ENV:-}" && "$py" == "$VIRTUAL_ENV/bin/python" ]]; then
+        echo "A virtualenv is active, so this script does not change it. Install with:"
+        echo "  pip install -e '.[dev]'"
+        return 0
+    fi
+    if [[ "$py" == "python3" ]]; then
+        echo -e "${CYAN}Creating venv/ (gitignored) for the hooks...${NC}"
+        python3 -m venv "$VENV_DIR"
+        py="$VENV_DIR/bin/python"
+    fi
+    echo -e "${CYAN}Installing the dev extras into $(dirname "$(dirname "$py")")/...${NC}"
+    "$py" -m pip install --quiet -e "${REPO_ROOT}[dev]"
+    missing="$(missing_modules "$py")"
+    if [[ -n "$missing" ]]; then
+        echo -e "${RED}Still missing after install: $missing${NC}"
+        return 1
+    fi
+    echo -e "${GREEN}Hook tools installed${NC} in $py"
+}
 
 show_status() {
     echo -e "${CYAN}Git Hooks Status${NC}"
@@ -37,7 +124,7 @@ show_status() {
     if [[ -n "$hooks_path" ]]; then
         echo -e "core.hooksPath: ${GREEN}$hooks_path${NC}"
         echo "Method: core.hooksPath (git-native)"
-    elif [[ -f "$HOOKS_TARGET/pre-push" ]]; then
+    elif [[ -f "$HOOKS_TARGET/pre-push" || -f "$HOOKS_TARGET/pre-commit" ]]; then
         echo -e "Hooks installed: ${GREEN}$HOOKS_TARGET${NC}"
         echo "Method: copied to .git/hooks/"
     else
@@ -61,9 +148,7 @@ show_status() {
     done
 
     echo ""
-    echo "Hooks provide:"
-    echo "  pre-commit: ruff lint + format check (isort before ruff is configured), YAML validation"
-    echo "  pre-push:   unit tests (pytest) and mypy f1r3fly"
+    show_tools
 }
 
 install_via_hookspath() {
@@ -77,9 +162,12 @@ install_via_hookspath() {
 
     echo -e "${GREEN}Done!${NC} Git will now use hooks from .githooks/"
     echo ""
-    echo "Hooks installed:"
-    echo "  pre-commit: ruff lint + format check (isort before ruff is configured), YAML validation"
-    echo "  pre-push:   unit tests (pytest) and mypy f1r3fly"
+    echo "Installed hooks:"
+    for hook in "$HOOKS_SOURCE"/*; do
+        if [[ -f "$hook" && -x "$hook" ]]; then
+            echo "  - $(basename "$hook")"
+        fi
+    done
     echo ""
     echo "To verify: git config --local core.hooksPath"
 }
@@ -90,13 +178,13 @@ install_via_copy() {
     # Remove core.hooksPath if set
     git config --local --unset core.hooksPath 2>/dev/null || true
 
-    # Copy each hook
+    # Copy each hook (skip files with extensions like .md, .sh, .sample)
     for hook in "$HOOKS_SOURCE"/*; do
         if [[ -f "$hook" ]]; then
             local name
             name=$(basename "$hook")
-            # Only copy actual hook files (pre-commit, pre-push, etc.)
-            if [[ "$name" != *.sh && "$name" != *.md && "$name" != *.sample ]]; then
+            # Only copy files without extensions (pre-commit, pre-push, etc.)
+            if [[ "$name" != *.* ]]; then
                 cp "$hook" "$HOOKS_TARGET/$name"
                 chmod +x "$HOOKS_TARGET/$name"
                 echo "  Copied: $name"
@@ -115,7 +203,7 @@ remove_hooks() {
         echo "  Removed core.hooksPath"
     fi
 
-    # Remove copied hooks
+    # Remove copied hooks (only our hooks, not git samples)
     for hook in "$HOOKS_SOURCE"/*; do
         if [[ -f "$hook" ]]; then
             local name
@@ -128,35 +216,49 @@ remove_hooks() {
     done
 
     echo -e "${GREEN}Done!${NC} Hook configuration removed"
+    echo "venv/ is left in place; delete it yourself if you no longer need it."
 }
 
-# Parse arguments
-case "${1:-}" in
---status)
-    show_status
-    ;;
---copy)
-    install_via_copy
-    ;;
---remove)
-    remove_hooks
-    ;;
---help | -h)
-    echo "Usage: $0 [--copy|--status|--remove|--help]"
+usage() {
+    echo "Usage: $0 [--copy] [--no-venv] | --status | --remove | --help"
     echo ""
     echo "Options:"
     echo "  (default)   Install via core.hooksPath (recommended)"
     echo "  --copy      Copy hooks to .git/hooks/"
-    echo "  --status    Show current hook configuration"
+    echo "  --no-venv   Do not create venv/ or install tools; only report what is missing"
+    echo "  --status    Show current hook configuration and the hooks' tools"
     echo "  --remove    Remove hook configuration"
     echo "  --help      Show this help"
-    ;;
-"")
-    install_via_hookspath
-    ;;
-*)
-    echo -e "${RED}Unknown option: $1${NC}"
-    echo "Run: $0 --help"
-    exit 1
-    ;;
+}
+
+# Parse arguments
+mode="hookspath"
+no_venv=0
+for arg in "$@"; do
+    case "$arg" in
+        --status) mode="status" ;;
+        --copy) mode="copy" ;;
+        --remove) mode="remove" ;;
+        --no-venv) no_venv=1 ;;
+        --help|-h) mode="help" ;;
+        *)
+            echo -e "${RED}Unknown option: $arg${NC}"
+            echo "Run: $0 --help"
+            exit 1
+            ;;
+    esac
+done
+
+case "$mode" in
+    status) show_status ;;
+    remove) remove_hooks ;;
+    help) usage ;;
+    copy)
+        install_via_copy
+        ensure_tools "$no_venv"
+        ;;
+    hookspath)
+        install_via_hookspath
+        ensure_tools "$no_venv"
+        ;;
 esac
