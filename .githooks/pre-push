@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+#
+# pre-push hook - Run the unit tests and mypy before pushing
+#
+# Runs the unit tier (the default `pytest` run, which deselects the
+# integration tier) and `mypy f1r3fly`. The integration tier is NOT run here:
+# it needs a node binary and minutes of wall time, which would make pushing
+# unusable and train people into --no-verify.
+#
+# Installation (run from repo root):
+#   ./scripts/setup-hooks.sh           # Recommended: uses git core.hooksPath
+#   ./scripts/setup-hooks.sh --copy    # Alternative: copies to .git/hooks/
+#
+# To bypass (use sparingly): git push --no-verify
+#
+# Environment variables:
+#   SKIP_TESTS=1         - Skip the unit tests
+#   SKIP_MYPY=1          - Skip mypy
+#
+# CI environment detection:
+#   Automatically skips in CI environments (CI, GITLAB_CI, GITHUB_ACTIONS)
+#   since the checks run separately in the pipeline.
+#
+
+set -uo pipefail
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[0;33m'
+CYAN='\033[0;36m'
+NC='\033[0m'
+
+# Hooks run from the top level of the working tree, but be explicit rather
+# than relying on it: a wrong cwd would collect nothing and "pass".
+REPO_ROOT="$(git rev-parse --show-toplevel)" || exit 0
+cd "$REPO_ROOT" || exit 0
+
+SKIP_TESTS="${SKIP_TESTS:-0}"
+SKIP_MYPY="${SKIP_MYPY:-0}"
+
+# Skip in CI environments (checks run separately in the pipeline)
+if [ -n "${CI:-}" ] || [ -n "${GITLAB_CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then
+    echo "Skipping pre-push hooks in CI environment"
+    exit 0
+fi
+
+# Remote name is the hook's first argument (falls back to origin only if
+# git ever invokes the hook without args).
+remote_name="${1:-origin}"
+zero="0000000000000000000000000000000000000000"
+
+# Check if there are actually new commits to push. A ref whose local OID is
+# all zeros is a deletion: there is no new code to test.
+has_new_commits=0
+push_info=""
+while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
+    push_info+="$local_ref $local_oid $remote_ref $remote_oid"$'\n'
+    if [ "$local_oid" != "$remote_oid" ] && [ "$local_oid" != "$zero" ]; then
+        has_new_commits=1
+    fi
+done
+if [ -z "$push_info" ] || [ "$has_new_commits" -eq 0 ]; then
+    echo -e "${CYAN}No new commits to push. Skipping checks.${NC}"
+    exit 0
+fi
+
+# True when every ref being pushed already sits at its local OID on the
+# remote (racing push landed first). Keyed off the stdin refspecs, never
+# HEAD: HEAD may be detached or on a different branch than the refs being
+# pushed, and a ref that is absent on the remote (new branch) must count
+# as needing a push.
+refs_already_on_remote() {
+    local local_ref local_oid remote_ref remote_oid actual_oid
+    while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
+        [ -z "$local_ref" ] && continue
+        [ "$local_oid" = "$zero" ] && continue
+        actual_oid=$(git ls-remote "$remote_name" "$remote_ref" 2> /dev/null | awk '{print $1}') || actual_oid=""
+        if [ "$actual_oid" != "$local_oid" ]; then
+            return 1
+        fi
+    done <<< "$push_info"
+    return 0
+}
+
+# Double-check against the actual remote to catch racing pushes
+if refs_already_on_remote; then
+    git fetch "$remote_name" 2> /dev/null || true
+    echo -e "${CYAN}Already up to date with remote. Nothing to push.${NC}"
+    exit 1
+fi
+
+# The project's Python: the active virtualenv, then a repository venv, then
+# python3 on PATH.
+if [[ -n "${VIRTUAL_ENV:-}" && -x "$VIRTUAL_ENV/bin/python" ]]; then
+    py="$VIRTUAL_ENV/bin/python"
+elif [[ -x "$REPO_ROOT/.venv/bin/python" ]]; then
+    py="$REPO_ROOT/.venv/bin/python"
+elif [[ -x "$REPO_ROOT/venv/bin/python" ]]; then
+    py="$REPO_ROOT/venv/bin/python"
+else
+    py="python3"
+fi
+has_module() { "$py" -c "import $1" > /dev/null 2>&1; }
+
+FAILED=0
+
+if [[ "$SKIP_TESTS" == "1" ]]; then
+    echo -e "${YELLOW}pre-push: skipping unit tests (SKIP_TESTS=1)${NC}"
+elif ! has_module pytest; then
+    # Announce rather than silently pass: a hook that cannot verify must not
+    # look like a hook that verified.
+    echo -e "${YELLOW}pre-push: pytest is not installed in $py; SKIPPING unit tests.${NC}" >&2
+    echo "pre-push: run pip install -e '.[dev]', or push with --no-verify to acknowledge." >&2
+else
+    echo -e "${CYAN}pre-push: running unit tests...${NC}"
+    # Capture pytest's status directly. Do NOT wrap this in `if ... fi` and
+    # read $? afterwards: that yields the `if` statement's status (0).
+    "$py" -m pytest -q
+    rc=$?
+    if [ "$rc" -eq 5 ]; then
+        # pytest exits 5 when it collected nothing: the suite vanished, which
+        # is the outcome this hook exists to prevent.
+        echo -e "${RED}pre-push: pytest collected NO tests. That usually means the path or pytest config changed.${NC}" >&2
+        FAILED=1
+    elif [ "$rc" -ne 0 ]; then
+        echo -e "${RED}pre-push: unit tests failed (pytest exit $rc).${NC}" >&2
+        FAILED=1
+    fi
+fi
+
+if [[ "$SKIP_MYPY" == "1" ]]; then
+    echo -e "${YELLOW}pre-push: skipping mypy (SKIP_MYPY=1)${NC}"
+elif ! has_module mypy; then
+    echo -e "${YELLOW}pre-push: mypy is not installed in $py; SKIPPING mypy.${NC}" >&2
+else
+    echo -e "${CYAN}pre-push: running mypy f1r3fly...${NC}"
+    "$py" -m mypy f1r3fly
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        echo -e "${RED}pre-push: mypy failed (exit $rc).${NC}" >&2
+        FAILED=1
+    fi
+fi
+
+if [ "$FAILED" -ne 0 ]; then
+    echo "pre-push: push aborted. Fix the failures, or bypass this once with: git push --no-verify" >&2
+    exit 1
+fi
+echo -e "${GREEN}pre-push: all checks passed.${NC}"
+exit 0
