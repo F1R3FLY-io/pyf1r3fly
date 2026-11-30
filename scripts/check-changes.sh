@@ -126,6 +126,14 @@ while IFS= read -r f; do
     esac
 done < <(changed_files)
 
+# git exports GIT_INDEX_FILE, GIT_DIR and other GIT_* variables to hooks.
+# The file lists above need them. The tools below must not inherit them: a
+# test that runs git in a temporary repository would otherwise act on this
+# repository's index. f1r3node-rust's pre-commit drops them for cargo too.
+while IFS= read -r git_var; do
+    unset "$git_var"
+done < <(compgen -e | grep '^GIT_' || true)
+
 echo ""
 echo -e "${CYAN}Running ${CHECK_NAME} checks...${NC}"
 echo "================================"

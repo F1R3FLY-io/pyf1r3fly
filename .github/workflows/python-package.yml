@@ -16,6 +16,31 @@ permissions:
   contents: read
 
 jobs:
+  promotion-source:
+    name: Promotion Source
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    # A pull request with head dev or main can delete or update that branch.
+    # protected-head-guard.yml closes such a pull request. This job reports
+    # the same rule with the read-only token.
+    - name: Validate promotion source
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        HEAD_REF: ${{ github.head_ref }}
+        HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        REPOSITORY: ${{ github.repository }}
+      shell: bash -euo pipefail {0}
+      run: |
+        if [ "$EVENT_NAME" = pull_request ] && [ "$HEAD_REPO" = "$REPOSITORY" ]; then
+          case "$HEAD_REF" in
+            main|dev)
+              echo "::error::Use Promote and Back-merge to open a PR from a temporary branch, not main or dev."
+              exit 1
+              ;;
+          esac
+        fi
+
   lint:
     name: Lint and static analysis
     runs-on: ubuntu-latest

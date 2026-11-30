@@ -143,6 +143,26 @@ change the base repository by hand.
 Use the pull request template (`.github/pull_request_template.md`). Name the
 node build that the integration tests used.
 
+### Promotion and Back-merge
+
+Changes reach `dev` first. The **Promote and Back-merge** workflow moves them
+between `dev` and `main`, as in system-integration:
+
+- Run it from the Actions tab, from `main`. The `operation` input selects
+  `promote` (`dev` into `main`) or `backmerge` (`main` into `dev`).
+- `scripts/ci/open-promotion-pr.sh` creates a temporary `promote/*` or
+  `backmerge/*` branch at the source commit and opens the pull request. A
+  different maintainer approves it. Merge with a merge commit.
+- Never open a pull request with head `dev` or `main`. The protected head
+  guard closes it, and the Promotion Source CI job fails it.
+
+An administrator sets up the repository for the workflow once:
+
+- A `release-credentials` environment that allows `main` only.
+- In that environment, the `PROMOTION_APP_ID` variable and the
+  `PROMOTION_APP_PRIVATE_KEY` secret of the promotion GitHub App.
+- The promotion GitHub App, installed on this repository.
+
 ## LLM Development Philosophy
 
 This project follows Smart Assets' **document-first development** approach. The AI Coding Philosophy document gives complete details.
