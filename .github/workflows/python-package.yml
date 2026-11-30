@@ -1,40 +1,82 @@
-# This workflow will install Python dependencies, run tests and lint with a variety of Python versions
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
+# Lint, static analysis, unit tests and integration tests.
+#
+# The lint job runs scripts/check-changes.sh, the same checks the git hooks
+# run, over every tracked file. CHECK_STRICT=1 makes a missing tool fail the
+# job instead of skipping the check.
 
 name: Python package
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, dev ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, dev ]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-
+  lint:
+    name: Lint and static analysis
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
-
     steps:
     - uses: actions/checkout@v4
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install dependencies
+      run: |
+        pip install -e .[dev]
+    - name: ruff, YAML, shellcheck and mypy
+      env:
+        CHECK_STRICT: "1"
+        SKIP_TESTS: "1"
+      run: |
+        scripts/check-changes.sh --all
+
+  unit:
+    name: Unit tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install dependencies
       run: |
         pip install -e .[dev]
-    - name: mypy check
-      run: |
-        python -m mypy f1r3fly
-    - name: ruff lint
-      run: |
-        ruff check .
-    - name: ruff format check
-      run: |
-        ruff format --check .
     - name: Test with pytest
       run: |
-        pytest f1r3fly/tests
+        python -m pytest
+
+  integration:
+    name: Integration tests (standalone node)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install dependencies
+      run: |
+        pip install -e .[dev]
+    - name: Read the node pin
+      run: |
+        grep -E '^(NODE_IMAGE|NODE_COMMIT)=' .github/node-image.env >> "$GITHUB_ENV"
+    - name: Extract the node binary from the pinned image
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends libjemalloc2
+        docker create --name node-src "$NODE_IMAGE"
+        docker cp node-src:/opt/docker/bin/node "$RUNNER_TEMP/node"
+        docker rm node-src
+        echo "Node commit $NODE_COMMIT: $("$RUNNER_TEMP/node" --version)"
+    - name: Test with pytest
+      env:
+        F1R3FLY_NODE_STARTUP_TIMEOUT: "300"
+      run: |
+        F1R3FLY_NODE_BINARY="$RUNNER_TEMP/node" python -m pytest -m integration f1r3fly/tests/integration

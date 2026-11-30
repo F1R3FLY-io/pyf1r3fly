@@ -25,6 +25,7 @@
 #   SKIP_MYPY=1          - Skip mypy
 #   SKIP_TESTS=1         - Skip the unit tests
 #   CHECK_NAME=...       - Name printed in the report (the hooks set it)
+#   CHECK_STRICT=1       - Fail, instead of skip, a check whose tool is missing (CI)
 #
 
 set -euo pipefail
@@ -46,6 +47,7 @@ SKIP_SHELLCHECK="${SKIP_SHELLCHECK:-0}"
 SKIP_MYPY="${SKIP_MYPY:-0}"
 SKIP_TESTS="${SKIP_TESTS:-0}"
 CHECK_NAME="${CHECK_NAME:-repository}"
+CHECK_STRICT="${CHECK_STRICT:-0}"
 
 usage() {
     echo "Usage: $0 --staged | --range BASE HEAD [BASE HEAD ...] | --all"
@@ -133,6 +135,17 @@ FAILED=0
 # report LABEL MESSAGE: print one result line
 report() { echo -e "  ${CYAN}[$1]${NC}  $2"; }
 
+# missing_tool LABEL REASON: a check whose tool is not installed. It skips,
+# or fails under CHECK_STRICT=1 (CI), where a skipped check must not pass.
+missing_tool() {
+    if [[ "$CHECK_STRICT" == "1" ]]; then
+        report "$1" "${RED}FAIL${NC} ($2)"
+        FAILED=1
+    else
+        report "$1" "${YELLOW}SKIP${NC} ($2)"
+    fi
+}
+
 # run_check LABEL COUNT COMMAND...: run COMMAND; print PASS, or FAIL and its output
 run_check() {
     local label="$1" count="$2"
@@ -153,7 +166,7 @@ run_check() {
 
 if [[ ${#py_files[@]} -gt 0 ]]; then
     if ! has_module ruff; then
-        report "ruff" "${YELLOW}SKIP${NC} (ruff not installed in $py; run ./scripts/setup-hooks.sh)"
+        missing_tool "ruff" "ruff not installed in $py; run ./scripts/setup-hooks.sh"
     else
         [[ "$SKIP_RUFF" == "1" ]] ||
             run_check "ruff lint" "${#py_files[@]}" "$py" -m ruff check "${py_files[@]}"
@@ -164,7 +177,7 @@ fi
 
 if [[ ${#yaml_files[@]} -gt 0 && "$SKIP_YAML" != "1" ]]; then
     if ! has_module yaml; then
-        report "yaml" "${YELLOW}SKIP${NC} (pyyaml not installed in $py; run ./scripts/setup-hooks.sh)"
+        missing_tool "yaml" "pyyaml not installed in $py; run ./scripts/setup-hooks.sh"
     else
         yaml_failed=0
         for yaml_file in "${yaml_files[@]}"; do
@@ -185,7 +198,7 @@ if [[ ${#sh_files[@]} -gt 0 && "$SKIP_SHELLCHECK" != "1" ]]; then
     if command -v shellcheck > /dev/null 2>&1; then
         run_check "shellcheck" "${#sh_files[@]}" shellcheck "${sh_files[@]}"
     else
-        report "shellcheck" "${YELLOW}SKIP${NC} (shellcheck not on PATH; brew or apt install shellcheck)"
+        missing_tool "shellcheck" "shellcheck not on PATH; brew or apt install shellcheck"
     fi
 fi
 
@@ -196,7 +209,7 @@ fi
 if [[ "$SKIP_MYPY" == "1" ]]; then
     report "mypy" "${YELLOW}SKIP${NC} (SKIP_MYPY=1)"
 elif ! has_module mypy; then
-    report "mypy" "${YELLOW}SKIP${NC} (mypy not installed in $py; run ./scripts/setup-hooks.sh)"
+    missing_tool "mypy" "mypy not installed in $py; run ./scripts/setup-hooks.sh"
 else
     mypy_out=$(mktemp)
     if "$py" -m mypy f1r3fly > "$mypy_out" 2>&1; then
@@ -216,7 +229,7 @@ if [[ "$SKIP_TESTS" == "1" ]]; then
 elif ! has_module pytest; then
     # Announce rather than silently pass: a check that cannot verify must not
     # look like a check that verified.
-    report "pytest" "${YELLOW}SKIP${NC} (pytest not installed in $py; run ./scripts/setup-hooks.sh)"
+    missing_tool "pytest" "pytest not installed in $py; run ./scripts/setup-hooks.sh"
 else
     out=$(mktemp)
     # Capture pytest's status directly. Do NOT wrap this in `if ... fi` and
