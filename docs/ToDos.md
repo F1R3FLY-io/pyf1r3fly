@@ -103,7 +103,7 @@ claimed_at: null
 tasks:
   - id: TASK-005-1
     title: "Merge the back-merge pull request #23 (main into dev)"
-    status: in_progress
+    status: complete
     acceptance:
       - "main is not ahead of dev"
   - id: TASK-005-2
@@ -127,6 +127,23 @@ tasks:
     acceptance:
       - "pyproject.toml and the tags use the same version scheme"
       - "docs/roadmap.md has no template markers"
+  - id: TASK-005-6
+    title: "Add CONTRIBUTING.md, SECURITY.md and CHANGELOG.md, and make the README agree with f1r3node-rust"
+    status: review
+    acceptance:
+      - "The README install section does not name PyPI"
+      - "The STE Check passes on README.md, CONTRIBUTING.md, SECURITY.md and CHANGELOG.md"
+      - "Markdown Link Check passes"
+  - id: TASK-005-7
+    title: "Decide whether to turn on GitHub Issues"
+    status: pending
+    acceptance:
+      - "Issues are on, or CONTRIBUTING.md still says where to report a bug"
+  - id: TASK-005-8
+    title: "Confirm the license (GPL-3.0 now; f1r3node-rust uses Apache 2.0)"
+    status: pending
+    acceptance:
+      - "LICENSE, pyproject.toml and the README name the same license"
 ---
 ```
 

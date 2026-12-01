@@ -43,7 +43,7 @@ every node train.
 |-----|-------|-----------|
 | `protobuf/SOURCE` | f1r3node-rust `b13ed0f55`, the head of PR #1118 (the `ca-canary` protos plus `Status.casperProtocolVersion`) | After PR #1118 merges, point `protobuf/SOURCE` at the merge commit. Regenerate only if the merged protos differ. |
 | `.github/node-image.env` | Node commit `d7b4feb0f`, a protocol 1 node | Move it to a protocol 7 node to run the v6 path in the integration tier. |
-| system-integration `pyproject.toml` | pyf1r3fly `4461d72`, before pull requests #17, #18 and #21 | Repin system-integration to a `main` commit that includes them. Remove its unused `ecdsa` dependency at the same time. |
+| system-integration `pyproject.toml` | pyf1r3fly `4461d72`, before pull requests #17, #18 and #21 | Repin system-integration to `f47c4e5` (promotion #26), which includes them. Remove its unused `ecdsa` dependency at the same time. `CHANGELOG.md` gives the breaking changes. |
 
 ## Rules for changes across the repositories
 

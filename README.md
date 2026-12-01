@@ -1,29 +1,44 @@
 # pyf1r3fly
 
-Python client library for F1R3fly Node RPC.
+[![CI](https://github.com/F1R3FLY-io/pyf1r3fly/actions/workflows/python-package.yml/badge.svg?branch=dev)](https://github.com/F1R3FLY-io/pyf1r3fly/actions/workflows/python-package.yml)
+
+pyf1r3fly is the Python client library for F1R3FLY nodes
+([f1r3node-rust](https://github.com/F1R3FLY-io/f1r3node-rust)). It signs and
+sends deploys, queries blocks and data over the gRPC API of the node, and
+wraps the Proof-of-Stake and vault contracts.
+[system-integration](https://github.com/F1R3FLY-io/system-integration) uses
+it to test the node.
 
 ## Install
 
-pyf1r3fly is a Python 3 library for interfacing with F1R3fly Node gRPC API. You can
-install it for current user by running:
+pyf1r3fly needs Python 3.10 or later. It is not on PyPI. Install it from a
+commit of `main`:
 
-	pip3 install -U pyf1r3fly
+    pip install "pyf1r3fly @ git+https://github.com/F1R3FLY-io/pyf1r3fly.git@<commit>"
 
-See `pyproject.toml` for information about 3rd party library dependencies.
+With Poetry, as system-integration does:
+
+```toml
+[tool.poetry.dependencies]
+pyf1r3fly = { git = "https://github.com/F1R3FLY-io/pyf1r3fly.git", rev = "<commit>" }
+```
+
+Pin a full commit, not a branch. [CHANGELOG.md](CHANGELOG.md) gives the
+changes in each `main` commit. `pyproject.toml` lists the dependencies.
 
 ## Modules
 
 | Module | Description |
 |--------|-------------|
-| `client.py` | `F1r3flyClient` -- gRPC client for deploy, block query, data query, deploy finalization status, status, bond status; `casper_protocol_version(status)` / `F1r3flyClient.casper_protocol_version()` -- the node's Casper protocol version, 1 when the node does not report it (node `dev`) |
-| `crypto.py` | `PrivateKey`, `PublicKey` -- SECP256k1 key handling, vault address derivation; `gen_block_hash_from_block`, `block_commitment`, `commitment_hash` -- the node's Merkle block hash (scheme v3) and the block commitment slash evidence carries |
+| `client.py` | `F1r3flyClient` -- gRPC client for deploys, block and data queries, deploy finalization status, node status and bond status. `casper_protocol_version(status)` and `F1r3flyClient.casper_protocol_version()` give the Casper protocol version of the node. They give 1 when the node does not report it (node `dev`). |
+| `crypto.py` | `PrivateKey`, `PublicKey` -- SECP256k1 keys, signatures and vault addresses. `gen_block_hash_from_block` gives the Merkle block hash of the node (scheme v3). `block_commitment` and `commitment_hash` give the block commitment that slash evidence carries. |
 | `par.py` | `par_as_string`, `par_as_int`, `par_as_map`, etc. -- type-safe extraction from Rholang Par protobuf messages |
 | `polling.py` | `poll_until`, `deploy_and_read`, `wait_for_finalized`, `wait_for_deploy_finalized`, `deploy_with_fallback` -- polling and deploy workflow utilities |
 | `deploy.py` | `check_deploy_succeeded`, `check_deploy_errored`, `find_deploy_in_block` -- deploy result inspection |
 | `contracts.py` | `registry_lookup`, `registry_query` -- read-only queries against on-chain contracts via exploratory deploy |
 | `vault.py` | `VaultAPI(client, shard_id='root')` -- token transfers and balance queries. Methods: `get_balance` (exploratory deploy, readonly only on Rust node), `deploy_get_balance` (real deploy via `DEPLOY_GET_BALANCE_RHO_TPL`, works on validators), `transfer`, `transfer_ensure`, `read_transfer_result`. All deploy methods use the constructor's `shard_id`. |
 | `system_contracts.py` | `query_token_metadata` -- queries for genesis-deployed system contracts |
-| `pos.py` | `PosAPI` -- Proof-of-Stake operations: `bond`, `withdraw`, `reveal_random`, `pos_vault_transfer`; reads `get_bonds`, `get_rewards`, `get_withdrawers`, `get_coop_vault`, `get_epoch_length` |
+| `pos.py` | `PosAPI` -- Proof-of-Stake operations `bond`, `withdraw`, `reveal_random` and `pos_vault_transfer`. Reads: `get_bonds`, `get_rewards`, `get_withdrawers`, `get_coop_vault`, `get_epoch_length`. |
 | `websocket.py` | `connect_ws`, `wait_for_events`, `validate_block_event` -- WebSocket `/ws/events` client with event type constants and connection retry |
 | `util.py` | `create_deploy_data`, `sign_deploy_data` -- deploy proto construction and signing |
 
@@ -57,6 +72,9 @@ with F1r3flyClient("localhost", 40401) as client:
 4. [Vault Api to do transfer and check balance](https://github.com/F1R3FLY-io/pyf1r3fly/blob/main/examples/vault_example.py)
 
 ## Development
+
+[CONTRIBUTING.md](CONTRIBUTING.md) gives the rules for branches, commits,
+pull requests and merges. This section gives the commands.
 
 ### Local Development Setup
 
@@ -190,7 +208,7 @@ deploy can be sent again. Other service errors keep `F1r3flyClientException`.
 | `invalid_deploy_window` | Yes, once the chain reaches the validity height |
 | `validator_not_bonded` | Yes, send the same signed deploy to a bonded validator while it remains valid |
 | `deploy_too_large`, `deploy_expired` | No, build a new deploy |
-| `seed_reuse` | No, sign a new deploy with a different timestamp; the message names the deploy holding the seed |
+| `seed_reuse` | No, sign a new deploy with a different timestamp. The message names the deploy that holds the seed. |
 
 A service error saying exactly `Deploy already known: <signature hex>` for the
 submitted signature means the node already holds the deploy, so `send_deploy`
@@ -205,7 +223,7 @@ seconds from the `retry-after` metadata. The queue did not hold the deploy.
 
 | gRPC status | `code` | `congestion` | `retryable` |
 |---|---|---|---|
-| `RESOURCE_EXHAUSTED` | `deploy_queue_full` | `validator`, `validator_idle`, `shard`, `storage` | No: after `retry_after`, sign a new deploy with a current `valid_after_block_number`; for `validator_idle`, send it to another validator |
+| `RESOURCE_EXHAUSTED` | `deploy_queue_full` | `validator`, `validator_idle`, `shard`, `storage` | No. After `retry_after`, sign a new deploy with a current `valid_after_block_number`. For `validator_idle`, send it to a different validator. |
 | `RESOURCE_EXHAUSTED` | `deploy_queue_full` | `deployer_share` | Yes, after `retry_after` |
 | `RESOURCE_EXHAUSTED` | `deploy_queue_full` | none | No |
 | `UNAVAILABLE` | `node_unavailable`, `deploy_queue_stopped` | none | Yes |
@@ -218,9 +236,9 @@ the fallback for older queues. An unfamiliar value leaves `congestion` unset.
 A missing, empty, or undecodable value falls back to the older queue's message.
 Other `RESOURCE_EXHAUSTED` statuses can leave the submission outcome unknown.
 
-A queue reports `DEPLOY_STATE_REJECTED` (value 5) for a deploy the node refused
-when the queue released it; `wait_for_deploy_finalized` raises `DeployError`
-for it instead of waiting until its timeout.
+A queue reports `DEPLOY_STATE_REJECTED` (value 5) when the node refused a
+deploy that the queue released. `wait_for_deploy_finalized` then raises
+`DeployError` immediately. It does not wait until its timeout.
 
 RPC failures (including deadlines and unavailability) raise
 `DeploySubmissionUnknown`, with the original `deploy_id` and chained RPC error.
@@ -230,10 +248,37 @@ proto and pass it to `send_deploy`.
 
 `deploy_with_fallback` polls for inclusion by the original ID after an unknown
 submission or acknowledgment. When it falls back to another endpoint, it sends
-the same signed proto. A retryable refusal falls back immediately: its
-`retry_after` describes the queue that refused and is not a wait before a
-different queue. When an earlier attempt may have been accepted, the helper
-uses that wait to check inclusion on a reachable client before resending. After
-an unknown outcome it checks another client, because inclusion is chain-wide.
-A non-retryable refusal stops fallback. If an earlier unknown submission
-remains unresolved, the helper returns that error even after a later refusal.
+the same signed proto. A retryable refusal falls back immediately. Its
+`retry_after` applies to the queue that refused, not to a different queue.
+
+When an earlier attempt possibly succeeded, the helper uses that wait to check
+inclusion on a reachable client before it sends the deploy again. After an
+unknown outcome it checks a different client, because inclusion applies to
+the full chain. A non-retryable refusal stops fallback. If an earlier unknown
+submission is not resolved, the helper returns that error, also after a later
+refusal.
+
+## Documentation Map
+
+| File | Purpose |
+| --- | --- |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, pull requests, merges and the node interface rules |
+| [CHANGELOG.md](CHANGELOG.md) | The changes in each `main` commit, with the breaking changes |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability |
+| [docs/coordination.md](docs/coordination.md) | The pins between pyf1r3fly, system-integration and f1r3node-rust, and the node trains |
+| [docs/ToDos.md](docs/ToDos.md) | Open epics and tasks, with claims |
+| [docs/UserStories.md](docs/UserStories.md) | The needs that the epics come from |
+| [docs/Backlog.md](docs/Backlog.md) | Deferred work |
+| [docs/CompletedTasks.md](docs/CompletedTasks.md) | Completed epics |
+| [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | Instructions for AI coding agents |
+| [.github/pull_request_template.md](.github/pull_request_template.md) | The pull request template |
+
+## Security Notice
+
+No one has done a security audit of this library. Examine it before you use it
+for keys or transfers of material value. Report a vulnerability as
+[SECURITY.md](SECURITY.md) tells you.
+
+## License
+
+GNU General Public License, version 3. See [LICENSE](LICENSE).
