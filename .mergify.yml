@@ -1,0 +1,52 @@
+# Adapted from system-integration's .mergify.yml. The queue settings and the
+# branch rules are the same. The required checks are this repository's CI jobs
+# (python-package.yml and markdown-link-check.yml).
+#
+# Queue requests come from the checkbox or @Mergifyio queue, never automatically.
+# Test each PR on its own branch after updating it with the current base.
+merge_queue:
+  mode: serial
+  max_parallel_checks: 1
+  queue_controls_comment: true
+  status_comments: all
+
+queue_rules:
+  - name: dev
+    batch_size: 1
+    max_checks_retries: 0
+    merge_method: merge
+    update_method: merge
+    queue_conditions:
+      - base=dev
+      - or:
+          - -head-repo-full-name=F1R3FLY-io/pyf1r3fly
+          - -head~=^(dev|main)$
+      - -draft
+      - "#approved-reviews-by >= 1"
+      - check-success=Promotion Source
+      - check-success=Lint and static analysis
+      - check-success=Unit tests (Python 3.10)
+      - check-success=Unit tests (Python 3.11)
+      - check-success=Unit tests (Python 3.12)
+      - check-success=Unit tests (Python 3.13)
+      - check-success=Integration tests (standalone node)
+      - check-success=Markdown Link Check
+  - name: main
+    batch_size: 1
+    max_checks_retries: 0
+    merge_method: merge
+    update_method: merge
+    queue_conditions:
+      - base=main
+      - head-repo-full-name=F1R3FLY-io/pyf1r3fly
+      - head~=^(promote|hotfix)/
+      - -draft
+      - "#approved-reviews-by >= 1"
+      - check-success=Promotion Source
+      - check-success=Lint and static analysis
+      - check-success=Unit tests (Python 3.10)
+      - check-success=Unit tests (Python 3.11)
+      - check-success=Unit tests (Python 3.12)
+      - check-success=Unit tests (Python 3.13)
+      - check-success=Integration tests (standalone node)
+      - check-success=Markdown Link Check
