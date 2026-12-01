@@ -11,6 +11,175 @@ signs and sends deploys, queries blocks and data over the node's gRPC API,
 and wraps the Proof-of-Stake and vault contracts. system-integration uses it
 to test the node.
 
+## Repository Structure
+
+```
+pyf1r3fly/
+  f1r3fly/                 # The library
+    pb/                    # Generated gRPC and protobuf code (never edit)
+    tests/                 # Unit tier: needs no node
+      integration/         # Integration tier: starts a standalone node
+  protobuf/                # The node's .proto files that f1r3fly/pb comes from
+  examples/                # Example scripts
+  scripts/
+    check-changes.sh       # Lint, static analysis and unit tests (hooks and CI)
+    setup-hooks.sh         # Installs the git hooks and their Python tools
+  .githooks/               # pre-commit and pre-push hooks
+  .github/
+    workflows/             # CI: lint, unit, integration, link check, publish
+    node-image.env         # The node image that the integration CI job runs
+  update-protobufs         # Fetches the node's .proto files
+  update-generated         # Regenerates f1r3fly/pb from protobuf/
+  docs/                    # Task tracking and docs/coordination.md
+```
+
+## Commands
+
+### Project-Specific Commands
+
+```bash
+# Set up: install the git hooks; create venv/ with the dev extras if needed
+./scripts/setup-hooks.sh
+
+# All checks: ruff, YAML, shellcheck, mypy and the unit tests
+./scripts/check-changes.sh --all
+
+# Unit tier (the default pytest run deselects the integration tier)
+venv/bin/python -m pytest
+
+# Integration tier: starts a standalone node from a f1r3node-rust binary
+F1R3FLY_NODE_BINARY=/path/to/node venv/bin/python -m pytest -m integration f1r3fly/tests/integration
+
+# Lint and format
+venv/bin/ruff check .
+venv/bin/ruff format .
+
+# Protocol buffers: fetch the node's protos, then regenerate f1r3fly/pb
+./update-protobufs
+./update-generated
+```
+
+## Git Hooks
+
+`./scripts/setup-hooks.sh` points `core.hooksPath` at `.githooks/`. It also
+makes sure that the Python the hooks use has their tools, and it sets the gh
+default repository (see "Opening Pull Requests").
+
+- **pre-commit:** runs `scripts/check-changes.sh --staged`. It runs ruff, YAML
+  validation and shellcheck on the staged files, then `mypy f1r3fly` and the
+  unit tier.
+- **pre-push:** runs the same checks on the files that the pushed commits
+  change. This catches commits made with `--no-verify`.
+
+The hooks only check. They do not rewrite or stage files. Each check has a
+`SKIP_*` variable (see `scripts/check-changes.sh`). Bypass a hook with
+`--no-verify` only when you must.
+
+## Testing Strategy
+
+### Project-Specific Testing
+
+| Tier | Location | Needs | Runs in |
+|------|----------|-------|---------|
+| Unit | `f1r3fly/tests/` | Nothing | pre-commit, pre-push, CI `unit` (Python 3.10 to 3.13) |
+| Integration | `f1r3fly/tests/integration/` | A node binary (`F1R3FLY_NODE_BINARY`) | CI `integration`, by hand |
+
+- The integration conftest starts a standalone node the way the
+  system-integration subprocess provider does. Its conf and genesis files are
+  copies from system-integration (see `f1r3fly/tests/integration/resources/SOURCE`).
+- A selected integration test without a binary fails. It does not skip.
+  Deselection keeps the tiers apart, so a run reports no skipped tier.
+- CI runs the integration tier against the image in `.github/node-image.env`.
+  Change the image digest and the node commit together.
+
+## Project Specifics
+
+- **Generated code:** never edit `f1r3fly/pb/` by hand. Change `protobuf/`
+  with `update-protobufs`, then run `update-generated`.
+- **Match the node:** the node defines the protos and the RPCs. Names that
+  ruff would flag (`doDeploy`, `phloPrice`, `F1r3flyClientException`) come
+  from the node or are public API. `pyproject.toml` lists the ignored rules.
+- **Public API:** system-integration imports this library. Before you rename
+  or remove a public name, search system-integration for it.
+
+## Related Projects
+
+### Integration Points
+
+pyf1r3fly, system-integration and f1r3node-rust pin each other. A change here
+reaches node CI only through two pins. `docs/coordination.md` gives the chain,
+the node trains and the rules for changes across the repositories.
+
+- Do not change system-integration or f1r3node-rust from a pyf1r3fly session.
+  Report the request to the user, or record it in the pull request text.
+- Run GitHub CLI commands as `env -u GITHUB_TOKEN -u GH_TOKEN gh ...`.
+
+## Contributing
+
+### Opening Pull Requests
+
+GitHub records this repository as a fork of `rchain/pyrchain`. Its web UI and
+gh therefore offer `rchain/pyrchain` as the default base. Open pull requests
+against `F1R3FLY-io/pyf1r3fly`. `./scripts/setup-hooks.sh` sets the gh
+default repository. In the web UI, use
+`https://github.com/F1R3FLY-io/pyf1r3fly/compare/dev...<your-branch>`, or
+change the base repository by hand.
+
+Set the base branch to `dev`. Only `promote/*` and `hotfix/*` branches go to
+`main`. The repository also has a legacy `master` branch. No workflow, queue
+or ruleset uses it. When you change the base repository from
+`rchain/pyrchain` in the web UI, the base branch can stay `master`. Pull
+request #20 merged into `master` in this way.
+
+Use the pull request template (`.github/pull_request_template.md`). Name the
+node build that the integration tests used.
+
+### Promotion and Back-merge
+
+Changes reach `dev` first. The **Promote and Back-merge** workflow moves them
+between `dev` and `main`, as in system-integration:
+
+- Run it from the Actions tab, from `main`. The `operation` input selects
+  `promote` (`dev` into `main`) or `backmerge` (`main` into `dev`).
+- `scripts/ci/open-promotion-pr.sh` creates a temporary `promote/*` or
+  `backmerge/*` branch at the source commit and opens the pull request. A
+  different maintainer approves it.
+- Never open a pull request with head `dev` or `main`. The protected head
+  guard closes it, and the Promotion Source CI job fails it.
+
+Mergify merges pull requests into `dev` and `main` (`.mergify.yml`). After CI
+passes and a maintainer approves, tick Mergify's queue checkbox or comment
+`@Mergifyio queue`. Mergify does not queue a pull request without this
+request. It can update the branch with the base and run the CI again. It
+merges with a merge commit. Only `promote/*` and `hotfix/*` branches can enter
+the `main` queue.
+
+### Branch Rulesets
+
+| Ruleset | Branch | Rules |
+|---------|--------|-------|
+| `dev-nodelete` | `dev` | No deletion, no force push |
+| `devProtect` | `dev` | No deletion, no force push, a pull request with 1 approval, the 8 CI checks |
+| `main-nopush` | `main` | No deletion, no force push, a pull request with 1 approval, the 8 CI checks with the branch up to date. Merge or squash only. Mergify can bypass it. |
+
+The 8 CI checks are Promotion Source, Lint and static analysis, Unit tests
+(Python 3.10, 3.11, 3.12 and 3.13), Integration tests (standalone node) and
+Markdown Link Check. `.mergify.yml` requires the same checks. When you add or
+rename a CI job, change the rulesets and `.mergify.yml` together. A unit test
+compares `.mergify.yml` with the CI job names.
+
+### Repository Setup
+
+An administrator set up the repository for the workflow on 2026-12-01:
+
+- A `release-credentials` environment that allows `main` only.
+- In that environment, the `PROMOTION_APP_ID` variable and the
+  `PROMOTION_APP_PRIVATE_KEY` secret of the promotion GitHub App
+  (`f1r3node-promotion`, which system-integration and f1r3node-rust also use).
+- The promotion GitHub App and the Mergify GitHub App, installed on this
+  repository.
+- The rulesets above, and the deletion of head branches after a merge.
+
 ## Stigmergic Collaboration
 
 This project uses **stigmergic collaboration** - agents coordinate through shared `.md` files rather than direct messaging. When agents work as a Claude Code agent team, real-time IPC replaces file-based coordination. The stigmergic files remain for cross-session continuity, audit trails, and cross-tool interoperability.

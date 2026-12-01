@@ -1,20 +1,10 @@
 ---
 doc_type: backlog
 version: "1.0"
-last_updated: "2026-11-30"
+last_updated: "2026-12-01"
 ---
 
 # Backlog
-
-<!--
-TEMPLATE USAGE INSTRUCTIONS:
-0. Update the frontmatter date when modifying this file
-   (Update version only for significant structural changes to template)
-1. Replace all [PROJECT_NAME] and [PROJECT_SPECIFIC] markers
-2. Add deferred or low-priority items here
-3. Move items to docs/ToDos.md when ready to work on them
-4. Remove these usage instruction comments before committing
--->
 
 This document captures deferred work, future ideas, and low-priority items that aren't ready for active development.
 
@@ -41,24 +31,26 @@ Items that improve code quality, performance, or maintainability but aren't bloc
 
 ---
 
-#### BACKLOG-TD-001: [PROJECT_SPECIFIC: Item Title]
+#### BACKLOG-TD-001: Detach the repository from the rchain/pyrchain fork network
 
 ```yaml
 ---
 backlog_id: BACKLOG-TD-001
-title: "[PROJECT_SPECIFIC: Item Title]"
+title: "Detach the repository from the rchain/pyrchain fork network"
 category: technical_debt
 priority: p3
-added_at: [DATE]
-reason_deferred: "[PROJECT_SPECIFIC: Why this isn't active yet]"
+added_at: 2026-12-01
+reason_deferred: "Only GitHub Support can detach a fork. The docs and the gh default repository work around it."
 promotion_criteria:
-  - "[PROJECT_SPECIFIC: When should this become active?]"
+  - "Another pull request goes to rchain/pyrchain or to the legacy master branch by mistake"
 ---
 ```
 
-**Description:** [PROJECT_SPECIFIC: What needs to be done?]
+**Description:** Ask GitHub Support to detach `F1R3FLY-io/pyf1r3fly` from the
+`rchain/pyrchain` fork network.
 
-**Benefit:** [PROJECT_SPECIFIC: Why is this valuable?]
+**Benefit:** The web UI and the link that `git push` prints then offer
+`F1R3FLY-io/pyf1r3fly` as the base repository.
 
 ---
 
@@ -68,25 +60,28 @@ Future features that have been identified but aren't yet prioritized.
 
 ---
 
-#### BACKLOG-FI-001: [PROJECT_SPECIFIC: Feature Idea Title]
+#### BACKLOG-FI-001: Print the correct compare link after a push
 
 ```yaml
 ---
 backlog_id: BACKLOG-FI-001
-title: "[PROJECT_SPECIFIC: Feature Idea Title]"
+title: "Print the correct compare link after a push"
 category: feature_idea
 priority: p3
-added_at: [DATE]
-user_story: null         # Link when user story is created
-reason_deferred: "[PROJECT_SPECIFIC: Why this isn't active yet]"
+added_at: 2026-12-01
+user_story: null
+reason_deferred: "BACKLOG-TD-001 removes the need for it"
 promotion_criteria:
-  - "[PROJECT_SPECIFIC: When should this become active?]"
+  - "The fork cannot be detached"
 ---
 ```
 
-**Description:** [PROJECT_SPECIFIC: What is the feature?]
+**Description:** After its checks pass, the pre-push hook prints
+`https://github.com/F1R3FLY-io/pyf1r3fly/compare/dev...<branch>`, or `main`
+for `promote/*` and `hotfix/*` branches.
 
-**Value Proposition:** [PROJECT_SPECIFIC: Who benefits and how?]
+**Value Proposition:** Contributors get a link with the correct base
+repository and branch.
 
 ---
 
@@ -96,24 +91,26 @@ Items that need investigation before they can become actionable tasks.
 
 ---
 
-#### BACKLOG-RE-001: [PROJECT_SPECIFIC: Research Topic]
+#### BACKLOG-RE-001: Run the integration tier on a protocol 7 node
 
 ```yaml
 ---
 backlog_id: BACKLOG-RE-001
-title: "[PROJECT_SPECIFIC: Research Topic]"
+title: "Run the integration tier on a protocol 7 node"
 category: research
-priority: p3
-added_at: [DATE]
+priority: p2
+added_at: 2026-12-01
 questions:
-  - "[PROJECT_SPECIFIC: Question to answer]"
-  - "[PROJECT_SPECIFIC: Another question]"
+  - "Which node image runs protocol 7 after f1r3node-rust PR #1118 merges?"
+  - "Must the integration tier run both protocols?"
 ---
 ```
 
-**Context:** [PROJECT_SPECIFIC: Why is this research needed?]
+**Context:** `.github/node-image.env` pins a protocol 1 node. Only the unit
+tests cover the v6 block hash.
 
-**Expected Outcomes:** [PROJECT_SPECIFIC: What decisions will this inform?]
+**Expected Outcomes:** A decision on the node image, or images, for the
+integration job.
 
 ---
 
@@ -123,23 +120,24 @@ Items waiting on external factors (upstream releases, third-party APIs, etc.)
 
 ---
 
-#### BACKLOG-DB-001: [PROJECT_SPECIFIC: Blocked Item]
+#### BACKLOG-DB-001: Remove python-ecdsa from system-integration
 
 ```yaml
 ---
 backlog_id: BACKLOG-DB-001
-title: "[PROJECT_SPECIFIC: Blocked Item]"
-category: blocked_external
-priority: p2
-added_at: [DATE]
-blocked_by_external: "[PROJECT_SPECIFIC: What external factor?]"
-expected_resolution: "[PROJECT_SPECIFIC: When might this unblock?]"
+title: "Remove python-ecdsa from system-integration"
+category: dependency
+priority: p3
+added_at: 2026-12-01
+blocked_by_external: "A system-integration pull request"
+expected_resolution: "With the repin in TASK-004-2"
 ---
 ```
 
-**Description:** [PROJECT_SPECIFIC: What is blocked?]
+**Description:** system-integration lists `ecdsa` in its `pyproject.toml` but
+does not import it.
 
-**When Unblocked:** [PROJECT_SPECIFIC: What should happen when this unblocks?]
+**When Unblocked:** Confirm that the system-integration repin removed it.
 
 ---
 

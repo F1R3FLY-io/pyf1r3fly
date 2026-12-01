@@ -1,25 +1,13 @@
 ---
 doc_type: todos
 version: "1.0"
-last_updated: "2026-11-30"
+last_updated: "2026-12-01"
 mr_status:
   ready: false
-  target_branch: main
+  target_branch: dev
 ---
 
 # Tasks and Epics
-
-<!--
-TEMPLATE USAGE INSTRUCTIONS:
-0. Update the frontmatter date when modifying this file
-   (Update version only for significant structural changes to template)
-1. Replace all [PROJECT_NAME] and [PROJECT_SPECIFIC] markers
-2. Add new epics using the YAML frontmatter format below
-3. Move completed epics to docs/CompletedTasks.md
-4. Use /nextTask to find the next task to work on
-5. Use /implement to execute tasks with full context
-6. Remove these usage instruction comments before committing
--->
 
 This document tracks implementation work through **epics** (logical groupings of related tasks).
 
@@ -41,8 +29,8 @@ When all tasks in this file are complete and ready for merge, update the frontma
 ```yaml
 mr_status:
   ready: true
-  target_branch: main
-  title: "feat: [PROJECT_SPECIFIC: MR title]"
+  target_branch: dev
+  title: "feat: <pull request title>"
   description: |
     ## Summary
     - [Completed items]
@@ -60,44 +48,89 @@ mr_status:
 
 ---
 
-### EPIC-001: [PROJECT_SPECIFIC: Epic Title]
+### EPIC-004: Follow f1r3node-rust PR #1118 and repin system-integration
 
 ```yaml
 ---
-epic_id: EPIC-001
-title: "[PROJECT_SPECIFIC: Epic Title]"
-status: pending          # pending | in_progress | blocked | review | complete
-priority: p1             # p0 (critical) | p1 (high) | p2 (medium) | p3 (low)
-user_story: US-XXX       # Link to user story in docs/UserStories.md
-blocked_by: []           # List of blocking epic IDs
-created_at: [DATE]
-claimed_by: null         # Implementer ID: human-{email}, {tool}-session[-{id}], or {team}/{role}
+epic_id: EPIC-004
+title: "Follow f1r3node-rust PR #1118 and repin system-integration"
+status: blocked
+priority: p1
+user_story: null
+blocked_by: []
+created_at: 2026-12-01
+claimed_by: null
 claimed_at: null
 tasks:
-  - id: TASK-001-1
-    title: "[PROJECT_SPECIFIC: Task 1 title]"
-    status: pending      # pending | in_progress | complete | blocked
+  - id: TASK-004-1
+    title: "Point protobuf/SOURCE at the PR #1118 merge commit"
+    status: blocked
     acceptance:
-      - "[PROJECT_SPECIFIC: Acceptance criterion 1]"
-      - "[PROJECT_SPECIFIC: Acceptance criterion 2]"
-
-  - id: TASK-001-2
-    title: "[PROJECT_SPECIFIC: Task 2 title]"
+      - "protobuf/SOURCE names the merge commit of PR #1118 on ca-canary"
+      - "If the merged protos differ from b13ed0f55, f1r3fly/pb is regenerated with the pinned generators"
+  - id: TASK-004-2
+    title: "Ask for a system-integration repin to a pyf1r3fly main commit that has #17, #18 and #21"
     status: pending
-    blocked_by: [TASK-001-1]  # Optional: task dependencies
     acceptance:
-      - "[PROJECT_SPECIFIC: Acceptance criterion 1]"
+      - "The request names the pyf1r3fly commit"
+      - "The request asks system-integration to remove its unused ecdsa dependency"
 ---
 ```
 
-**Context:** [PROJECT_SPECIFIC: Why is this epic needed? What problem does it solve?]
+**Context:** pyf1r3fly's protos come from the head of PR #1118 (`b13ed0f55`),
+not from a merged commit. system-integration still pins pyf1r3fly `4461d72`.
+`docs/coordination.md` gives the pins.
 
 **Scope:**
-- [PROJECT_SPECIFIC: What's included]
-- [PROJECT_SPECIFIC: What's explicitly excluded]
+- In: `protobuf/SOURCE`, a regeneration if necessary, and the repin request.
+- Out: changes to system-integration or f1r3node-rust from a pyf1r3fly session.
 
-**Notes:**
-- [PROJECT_SPECIFIC: Implementation notes, gotchas, references]
+---
+
+### EPIC-005: Repository hygiene after the first promotion
+
+```yaml
+---
+epic_id: EPIC-005
+title: "Repository hygiene after the first promotion"
+status: in_progress
+priority: p2
+user_story: null
+blocked_by: []
+created_at: 2026-12-01
+claimed_by: null
+claimed_at: null
+tasks:
+  - id: TASK-005-1
+    title: "Merge the back-merge pull request #23 (main into dev)"
+    status: in_progress
+    acceptance:
+      - "main is not ahead of dev"
+  - id: TASK-005-2
+    title: "Confirm that Dependabot alert #1 is closed"
+    status: pending
+    acceptance:
+      - "The alert state is fixed or closed"
+  - id: TASK-005-3
+    title: "Decide what to do with the legacy master branch"
+    status: pending
+    acceptance:
+      - "The branch is deleted, or a ruleset protects it and the docs give its purpose"
+  - id: TASK-005-4
+    title: "Close or retarget the old pull requests #7 and #12 into main"
+    status: pending
+    acceptance:
+      - "Each is closed, or its base is dev"
+  - id: TASK-005-5
+    title: "Decide the version scheme and fill docs/roadmap.md"
+    status: pending
+    acceptance:
+      - "pyproject.toml and the tags use the same version scheme"
+      - "docs/roadmap.md has no template markers"
+---
+```
+
+**Context:** The merge flow works. These items close the setup.
 
 ---
 
