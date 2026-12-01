@@ -1,0 +1,9 @@
+Blocks a node produced, captured over P2P while system-integration test_slash.py ran
+against a subprocess shard (2026-11-30). Each file is the node's own encoding.
+
+user_deploy.bin, slash.bin, applied_from_scope.bin
+  f1r3node-rust dev d7b4feb0f0d6b5c19df616db8b4a664f67df715d, protocol 1
+
+protocol7_v6_body.bin
+  f1r3node-rust 964d6df3ae9c23c74367453405286040c92be080 (PR #1118 head), protocol 7:
+  header version 7, a v6 body with an attestation and no records

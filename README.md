@@ -15,8 +15,8 @@ See `pyproject.toml` for information about 3rd party library dependencies.
 
 | Module | Description |
 |--------|-------------|
-| `client.py` | `F1r3flyClient` -- gRPC client for deploy, block query, data query, deploy finalization status, status, bond status, file upload/download |
-| `crypto.py` | `PrivateKey`, `PublicKey` -- SECP256k1 key handling, vault address derivation |
+| `client.py` | `F1r3flyClient` -- gRPC client for deploy, block query, data query, deploy finalization status, status, bond status; `casper_protocol_version(status)` / `F1r3flyClient.casper_protocol_version()` -- the node's Casper protocol version, 1 when the node does not report it (node `dev`) |
+| `crypto.py` | `PrivateKey`, `PublicKey` -- SECP256k1 key handling, vault address derivation; `gen_block_hash_from_block`, `block_commitment`, `commitment_hash` -- the node's Merkle block hash (scheme v3) and the block commitment slash evidence carries |
 | `par.py` | `par_as_string`, `par_as_int`, `par_as_map`, etc. -- type-safe extraction from Rholang Par protobuf messages |
 | `polling.py` | `poll_until`, `deploy_and_read`, `wait_for_finalized`, `wait_for_deploy_finalized`, `deploy_with_fallback` -- polling and deploy workflow utilities |
 | `deploy.py` | `check_deploy_succeeded`, `check_deploy_errored`, `find_deploy_in_block` -- deploy result inspection |
@@ -41,7 +41,7 @@ with F1r3flyClient("localhost", 40401) as client:
     # Deploy and read result in one call
     pars, block_hash, block_number = deploy_and_read(
         client,
-        'new deployId(`rho:system:deployId`) in { deployId!(42) }',
+        "new deployId(`rho:system:deployId`) in { deployId!(42) }",
         key,
         inclusion_timeout=30,
         finalization_timeout=60,
@@ -89,18 +89,50 @@ Note: Some examples require a running F1R3fly Node instance to connect to.
 
 To update protocol buffers from upstream run:
 
-    ./update-protobufs
+    ./update-protobufs [NODE_SOURCE] [NODE_REF]
     ./update-generated
 
-This first command will fetch latest F1R3fly `*.proto` files from `main` branch
-into `./protobuf` directory. The second command will generate gRPC Python code
-corresponding to the protcol buffers into `f1r3fly.pb` package (`./f1r3fly/pb`).
+The first command replaces `./protobuf` with the `*.proto` files of
+[f1r3node-rust](https://github.com/F1R3FLY-io/f1r3node-rust) at `NODE_REF`
+(default `dev`; `NODE_SOURCE` may be a local clone) and records the node commit
+in `protobuf/SOURCE`. The second command generates gRPC Python code for them
+into the `f1r3fly.pb` package (`./f1r3fly/pb`). Use the `grpcio-tools` and
+`mypy-protobuf` versions pinned in `pyproject.toml` so unchanged protos
+regenerate byte for byte.
+
+The block hash in `crypto.py` must match the node's: after updating protobufs,
+run `f1r3fly/tests/test_block_hash.py`, whose fixtures are blocks a node
+produced (`f1r3fly/tests/resources/blocks/SOURCE` names its revision).
 
 ### Running Tests and Linting
 
-	python -m pytest f1r3fly/tests
+    python -m pytest                    # unit tier; the integration tier is deselected
     python -m mypy f1r3fly
-    isort --recursive --check-only f1r3fly
+    ruff check .
+    ruff format --check .
+
+`./scripts/check-changes.sh --all` runs all of these, and shellcheck on the
+shell scripts. The git hooks run the same checks on commit and on push
+(install them with `./scripts/setup-hooks.sh`).
+
+The integration tier starts a standalone node from a f1r3node-rust binary:
+
+    F1R3FLY_NODE_BINARY=/path/to/node python -m pytest -m integration f1r3fly/tests/integration
+
+### Opening a Pull Request
+
+GitHub records this repository as a fork of `rchain/pyrchain`. Its web UI and
+`gh` therefore offer `rchain/pyrchain` as the default base for a new pull
+request. Open pull requests against `F1R3FLY-io/pyf1r3fly`:
+
+- **gh:** `./scripts/setup-hooks.sh` sets the default repository for this
+  clone (`gh repo set-default F1R3FLY-io/pyf1r3fly`). After that,
+  `gh pr create` targets this repository.
+- **Web UI:** use the compare page of this repository, for example
+  `https://github.com/F1R3FLY-io/pyf1r3fly/compare/dev...<your-branch>`.
+  The link that `git push` prints and the "Compare & pull request" button
+  select `rchain/pyrchain` as the base repository. Change it to
+  `F1R3FLY-io/pyf1r3fly` before you create the pull request.
 
 ## Deploy admission failures
 
