@@ -1,0 +1,4 @@
+Copied unchanged from F1R3FLY-io/system-integration 89c7961a (conf/standalone-dev.conf,
+integration-tests/genesis/standalone-bonds.txt, standalone-wallets.txt) so that
+pyf1r3fly integration tests start the same standalone node system-integration does.
+The bonds and wallets fund the standalone bootstrap test key in conftest.py.

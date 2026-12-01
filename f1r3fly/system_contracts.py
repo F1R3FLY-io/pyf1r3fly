@@ -12,9 +12,11 @@ Two query modes:
 Currently supported:
   - ``rho:system:tokenMetadata`` — native token name, symbol, decimals
 """
+
 from __future__ import annotations
 
 import dataclasses
+from typing import Optional
 
 from .client import F1r3flyClient
 from .crypto import PrivateKey
@@ -24,6 +26,7 @@ from .par import par_as_int, par_as_string, par_as_tuple
 @dataclasses.dataclass
 class TokenMetadata:
     """Native token metadata from the on-chain contract."""
+
     name: str
     symbol: str
     decimals: int
@@ -89,8 +92,8 @@ def deploy_query_token_metadata(
     private_key: PrivateKey,
     inclusion_timeout: int,
     finalization_timeout: int,
-    phlo_limit: int = 100_000,
-    phlo_price: int = 1,
+    phlo_limit: Optional[int] = None,
+    phlo_price: Optional[int] = None,
     shard_id: str = "root",
 ) -> TokenMetadata:
     """Query all native token metadata via a real deploy.
@@ -110,16 +113,18 @@ def deploy_query_token_metadata(
     from .polling import deploy_and_read
 
     pars, _, _ = deploy_and_read(
-        client, _DEPLOY_QUERY_ALL, private_key,
-        inclusion_timeout, finalization_timeout,
-        phlo_limit=phlo_limit, phlo_price=phlo_price,
+        client,
+        _DEPLOY_QUERY_ALL,
+        private_key,
+        inclusion_timeout,
+        finalization_timeout,
+        phlo_limit=phlo_limit,
+        phlo_price=phlo_price,
         shard_id=shard_id,
     )
     elements = par_as_tuple(pars[0])
     if len(elements) != 3:
-        raise RuntimeError(
-            f"Expected (name, symbol, decimals) tuple, got {len(elements)} elements"
-        )
+        raise RuntimeError(f"Expected (name, symbol, decimals) tuple, got {len(elements)} elements")
     return TokenMetadata(
         name=par_as_string(elements[0]),
         symbol=par_as_string(elements[1]),
@@ -127,9 +132,7 @@ def deploy_query_token_metadata(
     )
 
 
-def query_token_metadata(
-    client: F1r3flyClient, *, block_hash: str = ""
-) -> TokenMetadata:
+def query_token_metadata(client: F1r3flyClient, *, block_hash: str = "") -> TokenMetadata:
     """Query all native token metadata fields via exploratory deploy.
 
     Calls ``TokenMetadata!("all", *ret)`` which returns a
@@ -143,9 +146,7 @@ def query_token_metadata(
         )
     elements = par_as_tuple(results[0])
     if len(elements) != 3:
-        raise RuntimeError(
-            f"Expected (name, symbol, decimals) tuple, got {len(elements)} elements"
-        )
+        raise RuntimeError(f"Expected (name, symbol, decimals) tuple, got {len(elements)} elements")
     return TokenMetadata(
         name=par_as_string(elements[0]),
         symbol=par_as_string(elements[1]),
@@ -153,9 +154,7 @@ def query_token_metadata(
     )
 
 
-def query_token_name(
-    client: F1r3flyClient, *, block_hash: str = ""
-) -> str:
+def query_token_name(client: F1r3flyClient, *, block_hash: str = "") -> str:
     """Query just the native token name."""
     results = client.exploratory_deploy(_QUERY_NAME, block_hash)
     if not results:
@@ -163,9 +162,7 @@ def query_token_name(
     return par_as_string(results[0])
 
 
-def query_token_symbol(
-    client: F1r3flyClient, *, block_hash: str = ""
-) -> str:
+def query_token_symbol(client: F1r3flyClient, *, block_hash: str = "") -> str:
     """Query just the native token symbol."""
     results = client.exploratory_deploy(_QUERY_SYMBOL, block_hash)
     if not results:
@@ -173,9 +170,7 @@ def query_token_symbol(
     return par_as_string(results[0])
 
 
-def query_token_decimals(
-    client: F1r3flyClient, *, block_hash: str = ""
-) -> int:
+def query_token_decimals(client: F1r3flyClient, *, block_hash: str = "") -> int:
     """Query just the native token decimals."""
     results = client.exploratory_deploy(_QUERY_DECIMALS, block_hash)
     if not results:

@@ -7,7 +7,9 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import (
-    Prehashed, decode_dss_signature, encode_dss_signature,
+    Prehashed,
+    decode_dss_signature,
+    encode_dss_signature,
 )
 from eth_hash.auto import keccak
 from eth_keyfile import extract_key_from_keyfile
@@ -18,7 +20,7 @@ from f1r3fly.pb.CasperMessage_pb2 import BlockMessageProto
 VAULTADDR_LENGTH = 40
 
 
-def blake2b_32(data: bytes = b'') -> hashlib.blake2b:
+def blake2b_32(data: bytes = b"") -> hashlib.blake2b:
     return hashlib.blake2b(data, digest_size=32)
 
 
@@ -50,27 +52,31 @@ def gen_deploys_hash_from_block(block: BlockMessageProto) -> bytes:
 
 
 def gen_block_hash_from_block(block: BlockMessageProto) -> bytes:
-    signed_obj = b''.join([block.header.SerializeToString(),
-                           block.body.SerializeToString(),
-                           block.sender,
-                           StringValue(value=block.sigAlgorithm).SerializeToString(),
-                           Int32Value(value=block.seqNum).SerializeToString(),
-                           StringValue(value=block.shardId).SerializeToString(),
-                           block.extraBytes])
+    signed_obj = b"".join(
+        [
+            block.header.SerializeToString(),
+            block.body.SerializeToString(),
+            block.sender,
+            StringValue(value=block.sigAlgorithm).SerializeToString(),
+            Int32Value(value=block.seqNum).SerializeToString(),
+            StringValue(value=block.shardId).SerializeToString(),
+            block.extraBytes,
+        ]
+    )
     return blake2b_32(signed_obj).digest()
 
 
 def verify_vault_address(vault_address: str) -> bool:
-    addrBytes = bitcoin.base58.decode(vault_address)
-    payload = addrBytes[:-4]
-    checksum = addrBytes[-4:]
-    checksumCalc = blake2b_32(payload).digest()
-    cal = checksumCalc[:4]
-    return checksum == cal and len(addrBytes) == VAULTADDR_LENGTH
+    addr_bytes = bitcoin.base58.decode(vault_address)
+    payload = addr_bytes[:-4]
+    checksum = addr_bytes[-4:]
+    checksum_calc = blake2b_32(payload).digest()
+    cal = checksum_calc[:4]
+    return checksum == cal and len(addr_bytes) == VAULTADDR_LENGTH
 
 
 def generate_vault_addr_from_eth(eth_address: str) -> str:
-    prefix = b'\0\0\0\0'
+    prefix = b"\0\0\0\0"
     pub_key_hash = keccak(bytes.fromhex(eth_address))
     payload = prefix + pub_key_hash
     payload_chksum = blake2b_32(payload).digest()[:4]
@@ -79,16 +85,15 @@ def generate_vault_addr_from_eth(eth_address: str) -> str:
 
 
 class PublicKey:
-
     @classmethod
-    def from_bytes(cls, b: bytes) -> 'PublicKey':
+    def from_bytes(cls, b: bytes) -> "PublicKey":
         """Read a 65-byte (0x04 prefix), 64-byte raw or 33-byte compressed point."""
         if len(b) == 64:
-            b = b'\x04' + b
+            b = b"\x04" + b
         return cls(ec.EllipticCurvePublicKey.from_encoded_point(_CURVE, b))
 
     @classmethod
-    def from_hex(cls, s: str) -> 'PublicKey':
+    def from_hex(cls, s: str) -> "PublicKey":
         return cls.from_bytes(bytes.fromhex(s))
 
     def __init__(self, _pub_key: ec.EllipticCurvePublicKey):
@@ -103,7 +108,7 @@ class PublicKey:
         try:
             self._pub_key.verify(signature, block_hash, _ECDSA)
         except InvalidSignature as e:
-            raise BadSignatureError('Signature verification failed') from e
+            raise BadSignatureError("Signature verification failed") from e
         return True
 
     def to_hex(self, lower: bool = True) -> str:
@@ -130,30 +135,30 @@ class PublicKey:
 
 class PrivateKey:
     @classmethod
-    def from_eth_keyfile(cls, path: str, password: Optional[str] = None) -> 'PrivateKey':
+    def from_eth_keyfile(cls, path: str, password: Optional[str] = None) -> "PrivateKey":
         # eth-keyfile expects password as bytes
-        password_bytes = password.encode('utf-8') if password else b''
+        password_bytes = password.encode("utf-8") if password else b""
         key_bytes = extract_key_from_keyfile(path, password_bytes)
         return cls.from_bytes(key_bytes)
 
     @classmethod
-    def generate(cls) -> 'PrivateKey':
+    def generate(cls) -> "PrivateKey":
         return cls(ec.generate_private_key(_CURVE))
 
     @classmethod
-    def from_bytes(cls, b: bytes) -> 'PrivateKey':
+    def from_bytes(cls, b: bytes) -> "PrivateKey":
         if len(b) != 32:
-            raise ValueError(f'A private key is 32 bytes, not {len(b)}')
-        return cls(ec.derive_private_key(int.from_bytes(b, 'big'), _CURVE))
+            raise ValueError(f"A private key is 32 bytes, not {len(b)}")
+        return cls(ec.derive_private_key(int.from_bytes(b, "big"), _CURVE))
 
     @classmethod
-    def from_hex(cls, s: str) -> 'PrivateKey':
+    def from_hex(cls, s: str) -> "PrivateKey":
         return cls.from_bytes(bytes.fromhex(s))
 
     @classmethod
-    def from_seed(cls, seed: int) -> 'PrivateKey':
+    def from_seed(cls, seed: int) -> "PrivateKey":
         rand = random.Random(seed)
-        key_bytes = rand.getrandbits(32 * 8).to_bytes(32, 'big')
+        key_bytes = rand.getrandbits(32 * 8).to_bytes(32, "big")
         return cls.from_bytes(key_bytes)
 
     def __init__(self, _key: ec.EllipticCurvePrivateKey):
@@ -163,22 +168,20 @@ class PrivateKey:
         """Sign the blake2b-256 digest of data. Returns a low-S DER signature."""
         return self.sign_block_hash(blake2b_32(data).digest())
 
-    def sign_deterministic(self, data: bytes, extra_entropy: bytes = b'') -> bytes:
+    def sign_deterministic(self, data: bytes, extra_entropy: bytes = b"") -> bytes:
         """Sign like sign(), with an RFC 6979 nonce: the same key and data give
         the same signature. The bytes differ from those of pyf1r3fly versions
         that used python-ecdsa. Extra entropy is not supported."""
         if extra_entropy:
-            raise ValueError('extra_entropy is not supported')
-        return _canonize(
-            self._key.sign(blake2b_32(data).digest(), _ECDSA_DETERMINISTIC)
-        )
+            raise ValueError("extra_entropy is not supported")
+        return _canonize(self._key.sign(blake2b_32(data).digest(), _ECDSA_DETERMINISTIC))
 
     def sign_block_hash(self, block_hash: bytes) -> bytes:
         """Sign a 32-byte digest. Returns a low-S DER signature."""
         return _canonize(self._key.sign(block_hash, _ECDSA))
 
     def to_bytes(self) -> bytes:
-        return self._key.private_numbers().private_value.to_bytes(32, 'big')
+        return self._key.private_numbers().private_value.to_bytes(32, "big")
 
     def to_hex(self, lower: bool = True) -> str:
         return self.to_bytes().hex().lower() if lower else self.to_bytes().hex()

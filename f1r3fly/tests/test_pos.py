@@ -3,6 +3,7 @@
 Term construction and result/map decoding are exercised against real
 RhoTypes protobuf Par messages and a mocked client — no node required.
 """
+
 from unittest.mock import Mock
 
 from ..par import par_as_bytes, par_as_map, par_value
@@ -10,6 +11,7 @@ from ..pb import RhoTypes_pb2 as rt
 from ..pos import PosAPI
 
 # ── Par builders ─────────────────────────────────────────────────────────
+
 
 def _int_par(n: int) -> rt.Par:
     p = rt.Par()
@@ -59,6 +61,7 @@ def _map_par(pairs) -> rt.Par:
 
 # ── byte-array decoding (par.py additions) ─────────────────────────────────
 
+
 def test_par_as_bytes():
     raw = bytes.fromhex("04fa70d7be")
     assert par_as_bytes(_bytes_par(raw)) == raw
@@ -76,6 +79,7 @@ def test_par_as_map_with_byte_array_keys():
 
 
 # ── PoS term construction ──────────────────────────────────────────────────
+
 
 def test_bond_term_substitutes_amount():
     client = Mock()
@@ -100,10 +104,12 @@ def test_withdraw_term():
 
 # ── (Boolean, message) return parsing ──────────────────────────────────────
 
+
 def test_read_result_success():
     client = Mock()
     client.get_data_at_deploy_id.return_value = Mock(
-        par=[_tuple_par([_bool_par(True), _nil_par()])])
+        par=[_tuple_par([_bool_par(True), _nil_par()])]
+    )
     res = PosAPI(client).read_result("d1")
     assert res.success is True
     assert res.reason == ""
@@ -112,7 +118,8 @@ def test_read_result_success():
 def test_read_result_rejection():
     client = Mock()
     client.get_data_at_deploy_id.return_value = Mock(
-        par=[_tuple_par([_bool_par(False), _str_par("Public key is already bonded.")])])
+        par=[_tuple_par([_bool_par(False), _str_par("Public key is already bonded.")])]
+    )
     res = PosAPI(client).read_result("d2")
     assert res.success is False
     assert res.reason == "Public key is already bonded."
@@ -127,6 +134,7 @@ def test_read_result_no_data():
 
 
 # ── Exploratory map reads ───────────────────────────────────────────────────
+
 
 def test_get_bonds_int_map():
     pk = bytes.fromhex("04aa")
