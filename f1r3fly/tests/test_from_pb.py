@@ -10,9 +10,9 @@ try:
     # python3.6 doesn't have it
     from unittest.mock import seal
 except ImportError:
+
     def seal(obj):
         return obj
-
 
 
 @from_pb

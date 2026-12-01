@@ -1,4 +1,5 @@
 """Unit tests for Int and BigInt decoding in the Par helpers."""
+
 from unittest.mock import Mock
 
 import pytest

@@ -27,6 +27,7 @@ Example::
         pars = registry_lookup(client, "rho:id:abc123")
         value = par_as_string(pars[0])
 """
+
 from __future__ import annotations
 
 from typing import Optional
@@ -61,10 +62,7 @@ new ret, lookup(`rho:registry:lookup`) in {{
 """
     results = client.exploratory_deploy(term, block_hash)
     if not results:
-        raise RuntimeError(
-            f"Registry lookup for {uri} returned no results. "
-            f"The URI may not exist."
-        )
+        raise RuntimeError(f"Registry lookup for {uri} returned no results. The URI may not exist.")
     return results
 
 
@@ -100,9 +98,7 @@ def registry_query(
     Raises:
         RuntimeError: If the exploratory deploy returns no results.
     """
-    send_args = (
-        f'"{method}", *ret' if param is None else f'"{method}", {param}, *ret'
-    )
+    send_args = f'"{method}", *ret' if param is None else f'"{method}", {param}, *ret'
     term = f"""
 new ret, lookup(`rho:registry:lookup`), ch in {{
   lookup!(`{uri}`, *ch) |

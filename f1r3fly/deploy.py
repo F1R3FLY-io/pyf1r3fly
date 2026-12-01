@@ -11,6 +11,7 @@ Example::
     deploy = find_deploy_in_block(block_info, deploy_id)
     print(f"Deploy cost: {deploy.cost}")
 """
+
 from __future__ import annotations
 
 from typing import Optional
@@ -57,9 +58,7 @@ def check_deploy_not_errored(block_info: BlockInfo, deploy_id: str) -> None:
     """
     deploy = find_deploy_in_block(block_info, deploy_id)
     if deploy.errored:
-        raise DeployError(
-            f"Deploy {deploy_id[:24]} errored: {deploy.systemDeployError}"
-        )
+        raise DeployError(f"Deploy {deploy_id[:24]} errored: {deploy.systemDeployError}")
 
 
 def check_deploy_succeeded(block_info: BlockInfo, deploy_id: str) -> None:
@@ -74,13 +73,10 @@ def check_deploy_succeeded(block_info: BlockInfo, deploy_id: str) -> None:
     """
     deploy = find_deploy_in_block(block_info, deploy_id)
     if deploy.errored:
-        raise DeployError(
-            f"Deploy {deploy_id[:24]} errored: {deploy.systemDeployError}"
-        )
+        raise DeployError(f"Deploy {deploy_id[:24]} errored: {deploy.systemDeployError}")
     if deploy.cost <= 0:
         raise DeployError(
-            f"Deploy {deploy_id[:24]} has zero cost -- "
-            f"execution may have been skipped"
+            f"Deploy {deploy_id[:24]} has zero cost -- execution may have been skipped"
         )
 
 
@@ -102,11 +98,8 @@ def check_deploy_errored(
     """
     deploy = find_deploy_in_block(block_info, deploy_id)
     if not deploy.errored:
-        raise DeployError(
-            f"Deploy {deploy_id[:24]} was NOT errored (expected errored=true)"
-        )
+        raise DeployError(f"Deploy {deploy_id[:24]} was NOT errored (expected errored=true)")
     if error_contains and error_contains not in deploy.systemDeployError:
         raise DeployError(
-            f"Deploy error '{deploy.systemDeployError}' does not contain "
-            f"'{error_contains}'"
+            f"Deploy error '{deploy.systemDeployError}' does not contain '{error_contains}'"
         )

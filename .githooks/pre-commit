@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+#
+# pre-commit hook - Run linting, static analysis and the unit tests
+#
+# Runs scripts/check-changes.sh on the staged files: ruff, YAML
+# validation and shellcheck on the staged files, then `mypy f1r3fly` and the
+# unit tier. See that script for the checks and their SKIP_* variables.
+#
+# Installation (run from repo root):
+#   ./scripts/setup-hooks.sh           # Recommended: uses git core.hooksPath
+#   ./scripts/setup-hooks.sh --copy    # Alternative: copies to .git/hooks/
+#
+# To bypass (use sparingly): git commit --no-verify
+#
+# Environment variables:
+#   SKIP_LINT=1          - Skip all checks
+#   (and the SKIP_* variables of scripts/check-changes.sh)
+#
+# CI environment detection:
+#   Automatically skips in CI environments (CI, GITLAB_CI, GITHUB_ACTIONS)
+#   since the checks run separately in the pipeline.
+#
+
+set -euo pipefail
+
+YELLOW='\033[0;33m'
+RED='\033[0;31m'
+NC='\033[0m'
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+
+# Skip in CI
+if [ -n "${CI:-}" ] || [ -n "${GITLAB_CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then
+    echo "Skipping pre-commit hooks in CI environment"
+    exit 0
+fi
+
+if [[ "${SKIP_LINT:-0}" == "1" ]]; then
+    echo -e "${YELLOW}Skipping all pre-commit checks (SKIP_LINT=1)${NC}"
+    exit 0
+fi
+
+if git diff --cached --quiet; then
+    exit 0
+fi
+
+if CHECK_NAME=pre-commit "$REPO_ROOT/scripts/check-changes.sh" --staged; then
+    exit 0
+fi
+echo -e "${RED}Commit aborted.${NC} Stage the fixes and commit again."
+echo "To bypass (not recommended): git commit --no-verify"
+echo ""
+exit 1
