@@ -124,6 +124,18 @@ else
 fi
 rc=$?
 if [ "$rc" -eq 0 ]; then
+    # GitHub's own link after the push selects the fork parent
+    # (rchain/pyrchain) as the base. Print the correct link for each branch.
+    remote_url="${2:-}"
+    [ -n "$remote_url" ] || remote_url=$(git remote get-url "$remote_name" 2> /dev/null) || remote_url=""
+    while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
+        [ -z "$local_ref" ] && continue
+        [ "$local_oid" = "$zero" ] && continue
+        link=$("$REPO_ROOT/scripts/pr-link.sh" "$remote_url" "$remote_ref" 2> /dev/null) || link=""
+        if [ -n "$link" ]; then
+            echo -e "${CYAN}Open a pull request:${NC} $link"
+        fi
+    done <<< "$push_info"
     exit 0
 fi
 echo -e "${RED}Push aborted.${NC} Fix the failures, or bypass this once with: git push --no-verify" >&2

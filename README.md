@@ -60,17 +60,19 @@ with F1r3flyClient("localhost", 40401) as client:
 
 ### Local Development Setup
 
-1. Clone the repository and navigate to the project directory
+1. Clone the repository and go to the project directory.
 
-2. Create and activate a virtual environment:
+2. Run the setup script:
     ```bash
-    python3 -m venv venv
-    source venv/bin/activate  # On Windows: venv\Scripts\activate
+    ./scripts/setup-hooks.sh
     ```
+    It creates `venv/` with the package and its development dependencies
+    (`pip install -e ".[dev]"`), installs the git hooks, and sets the `gh`
+    default repository (see "Opening a Pull Request").
 
-3. Install the package with development dependencies:
+3. Activate the virtual environment:
     ```bash
-    pip install -e ".[dev]"
+    source venv/bin/activate  # On Windows: venv\Scripts\activate
     ```
 
 ### Running Examples
@@ -128,11 +130,51 @@ request. Open pull requests against `F1R3FLY-io/pyf1r3fly`:
 - **gh:** `./scripts/setup-hooks.sh` sets the default repository for this
   clone (`gh repo set-default F1R3FLY-io/pyf1r3fly`). After that,
   `gh pr create` targets this repository.
-- **Web UI:** use the compare page of this repository, for example
+- **Web UI:** after the checks pass, the pre-push hook prints
+  `Open a pull request:` with the correct link for each pushed branch. The
+  link is the compare page of this repository, for example
   `https://github.com/F1R3FLY-io/pyf1r3fly/compare/dev...<your-branch>`.
   The link that `git push` prints and the "Compare & pull request" button
   select `rchain/pyrchain` as the base repository. Change it to
   `F1R3FLY-io/pyf1r3fly` before you create the pull request.
+- **Base branch:** use `dev`. When you change the base repository, the base
+  branch can stay `master`. This repository has a legacy `master` branch, but
+  no workflow uses it. Only `promote/*` and `hotfix/*` branches go to `main`.
+
+Use the pull request template (`.github/pull_request_template.md`). For
+changes that the integration tier tests, name the node build.
+
+### CI and Merging
+
+Each pull request into `dev` or `main` runs 8 checks:
+
+| Check | Workflow | What it does |
+|---|---|---|
+| Promotion Source | `python-package.yml` | Fails a pull request whose head is `dev` or `main` |
+| Lint and static analysis | `python-package.yml` | `scripts/check-changes.sh --all`: ruff, YAML, shellcheck and mypy |
+| Unit tests (Python 3.10 to 3.13) | `python-package.yml` | The unit tier, one check for each Python version |
+| Integration tests (standalone node) | `python-package.yml` | The integration tier, on the node image that `.github/node-image.env` pins |
+| Markdown Link Check | `markdown-link-check.yml` | Checks the links in the Markdown files |
+
+To change the node that the integration tests use, change `NODE_IMAGE` and
+`NODE_COMMIT` in `.github/node-image.env` together.
+
+Changes reach `dev` first:
+
+1. Open a pull request into `dev`. A maintainer approves it.
+2. When the checks pass, tick Mergify's queue checkbox on the pull request, or
+   comment `@Mergifyio queue`. Mergify does not queue a pull request without
+   this request. It merges with a merge commit (`.mergify.yml`).
+3. To release, a maintainer runs **Promote and Back-merge** from the Actions
+   tab, on `main`, with `operation` set to `promote`. The workflow opens a
+   pull request from a temporary `promote/*` branch into `main`. A different
+   maintainer approves it, and Mergify merges it.
+4. After a promotion, run the same workflow with `operation` set to
+   `backmerge`. It opens a pull request that brings `main` back into `dev`.
+
+Branch rulesets protect `dev` and `main`. They require a pull request with an
+approval and the 8 checks, and they prevent deletion and force pushes.
+`CLAUDE.md` gives the details.
 
 ## Deploy admission failures
 
