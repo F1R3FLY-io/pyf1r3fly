@@ -14,18 +14,19 @@ def get_node_tls_key_pem(key: ec.EllipticCurvePrivateKeyWithSerialization) -> st
     b = key.private_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption())
-    return b.decode('ascii')
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+    return b.decode("ascii")
 
 
 def get_node_id_raw(key: ec.EllipticCurvePrivateKeyWithSerialization) -> bytes:
-    W = key.public_key().public_numbers()
-    pk_bytes = W.x.to_bytes(32, 'big') + W.y.to_bytes(32, 'big')
+    point = key.public_key().public_numbers()
+    pk_bytes = point.x.to_bytes(32, "big") + point.y.to_bytes(32, "big")
     return keccak(pk_bytes)[12:]
 
 
 def get_node_tls_cn(node_id_raw: bytes) -> str:
-    return base64.b16encode(node_id_raw).decode('ascii').lower()
+    return base64.b16encode(node_id_raw).decode("ascii").lower()
 
 
 def get_node_tls_cert_pem(key: ec.EllipticCurvePrivateKeyWithSerialization) -> str:
@@ -42,10 +43,9 @@ def get_node_tls_cert_pem(key: ec.EllipticCurvePrivateKeyWithSerialization) -> s
     b = b.not_valid_before(now - timedelta(days=1))
     b = b.not_valid_after(now + timedelta(days=365 * 10))
 
-    cert = b.sign(
-        private_key=key, algorithm=hashes.SHA256(), backend=default_backend())
+    cert = b.sign(private_key=key, algorithm=hashes.SHA256(), backend=default_backend())
     cert_pem = cert.public_bytes(encoding=serialization.Encoding.PEM)
-    return cert_pem.decode('ascii')
+    return cert_pem.decode("ascii")
 
 
 def generate_node_tls_key_cert_id() -> Tuple[str, str, str]:

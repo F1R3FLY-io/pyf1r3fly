@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+#
+# pre-push hook - Re-run the commit checks on the commits being pushed
+#
+# Runs scripts/check-changes.sh on the files that the pushed commits change:
+# ruff, YAML validation and shellcheck on those files, then
+# `mypy f1r3fly` and the unit tier. These are the pre-commit checks; running
+# them again catches commits made with --no-verify or in a checkout without
+# hooks. The integration tier is NOT run here: it needs a node binary and
+# minutes of wall time.
+#
+# Installation (run from repo root):
+#   ./scripts/setup-hooks.sh           # Recommended: uses git core.hooksPath
+#   ./scripts/setup-hooks.sh --copy    # Alternative: copies to .git/hooks/
+#
+# To bypass (use sparingly): git push --no-verify
+#
+# Environment variables:
+#   SKIP_LINT=1          - Skip all checks
+#   (and the SKIP_* variables of scripts/check-changes.sh)
+#
+# CI environment detection:
+#   Automatically skips in CI environments (CI, GITLAB_CI, GITHUB_ACTIONS)
+#   since the checks run separately in the pipeline.
+#
+
+set -uo pipefail
+
+# Colors
+RED='\033[0;31m'
+YELLOW='\033[0;33m'
+CYAN='\033[0;36m'
+NC='\033[0m'
+
+# Hooks run from the top level of the working tree, but be explicit rather
+# than relying on it: a wrong cwd would check nothing and "pass".
+REPO_ROOT="$(git rev-parse --show-toplevel)" || exit 0
+cd "$REPO_ROOT" || exit 0
+
+# Skip in CI environments (checks run separately in the pipeline)
+if [ -n "${CI:-}" ] || [ -n "${GITLAB_CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then
+    echo "Skipping pre-push hooks in CI environment"
+    exit 0
+fi
+
+if [[ "${SKIP_LINT:-0}" == "1" ]]; then
+    echo -e "${YELLOW}Skipping all pre-push checks (SKIP_LINT=1)${NC}"
+    exit 0
+fi
+
+# Remote name is the hook's first argument (falls back to origin only if
+# git ever invokes the hook without args).
+remote_name="${1:-origin}"
+zero="0000000000000000000000000000000000000000"
+
+# Check if there are actually new commits to push. A ref whose local OID is
+# all zeros is a deletion: there is no new code to check.
+has_new_commits=0
+push_info=""
+while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
+    push_info+="$local_ref $local_oid $remote_ref $remote_oid"$'\n'
+    if [ "$local_oid" != "$remote_oid" ] && [ "$local_oid" != "$zero" ]; then
+        has_new_commits=1
+    fi
+done
+if [ -z "$push_info" ] || [ "$has_new_commits" -eq 0 ]; then
+    echo -e "${CYAN}No new commits to push. Skipping checks.${NC}"
+    exit 0
+fi
+
+# True when every ref being pushed already sits at its local OID on the
+# remote (racing push landed first). Keyed off the stdin refspecs, never
+# HEAD: HEAD may be detached or on a different branch than the refs being
+# pushed, and a ref that is absent on the remote (new branch) must count
+# as needing a push.
+refs_already_on_remote() {
+    local local_ref local_oid remote_ref remote_oid actual_oid
+    while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
+        [ -z "$local_ref" ] && continue
+        [ "$local_oid" = "$zero" ] && continue
+        actual_oid=$(git ls-remote "$remote_name" "$remote_ref" 2> /dev/null | awk '{print $1}') || actual_oid=""
+        if [ "$actual_oid" != "$local_oid" ]; then
+            return 1
+        fi
+    done <<< "$push_info"
+    return 0
+}
+
+# Double-check against the actual remote to catch racing pushes
+if refs_already_on_remote; then
+    git fetch "$remote_name" 2> /dev/null || true
+    echo -e "${CYAN}Already up to date with remote. Nothing to push.${NC}"
+    exit 1
+fi
+
+# The commit each pushed ref is compared against: the remote's current
+# commit when this clone has it, otherwise (a new branch, or a remote commit
+# not fetched yet) the merge base with the remote's default branch.
+default_branch=$(git rev-parse --verify --quiet "refs/remotes/$remote_name/HEAD") ||
+    default_branch=$(git rev-parse --verify --quiet "refs/remotes/$remote_name/main") ||
+    default_branch=""
+ranges=()
+while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
+    [ -z "$local_ref" ] && continue
+    [ "$local_oid" = "$zero" ] && continue
+    base=""
+    if [ "$remote_oid" != "$zero" ] && git cat-file -e "$remote_oid^{commit}" 2> /dev/null; then
+        base="$remote_oid"
+    elif [ -n "$default_branch" ]; then
+        base=$(git merge-base "$local_oid" "$default_branch" 2> /dev/null) || base=""
+    fi
+    if [ -z "$base" ]; then
+        # No common history to diff against: check every tracked file.
+        ranges=()
+        break
+    fi
+    ranges+=("$base" "$local_oid")
+done <<< "$push_info"
+
+if [ ${#ranges[@]} -gt 0 ]; then
+    CHECK_NAME=pre-push "$REPO_ROOT/scripts/check-changes.sh" --range "${ranges[@]}"
+else
+    CHECK_NAME=pre-push "$REPO_ROOT/scripts/check-changes.sh" --all
+fi
+rc=$?
+if [ "$rc" -eq 0 ]; then
+    exit 0
+fi
+echo -e "${RED}Push aborted.${NC} Fix the failures, or bypass this once with: git push --no-verify" >&2
+exit 1

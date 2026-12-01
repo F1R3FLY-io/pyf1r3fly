@@ -1,7 +1,7 @@
 import hashlib
 import threading
 import time
-from typing import Dict, Optional
+from typing import Dict
 
 from . import token_amount
 from .crypto import PrivateKey, PublicKey
@@ -52,8 +52,8 @@ def blake2b_256_hex(data: bytes) -> str:
 
 
 def blake2b_256_hex_file(
-        path: str,
-        chunk_size: int = 1024 * 1024,
+    path: str,
+    chunk_size: int = 1024 * 1024,
 ) -> str:
     """Compute Blake2b-256 hash of a file without loading it entirely.
 
@@ -68,7 +68,7 @@ def blake2b_256_hex_file(
         Hex-encoded Blake2b-256 digest.
     """
     h = hashlib.blake2b(digest_size=32)
-    with open(path, 'rb') as f:
+    with open(path, "rb") as f:
         while True:
             buf = f.read(chunk_size)
             if not buf:
@@ -78,13 +78,13 @@ def blake2b_256_hex_file(
 
 
 def create_deploy_data(
-        key: PrivateKey,
-        term: str,
-        phlo_price: int,
-        phlo_limit: int,
-        valid_after_block_no: int = -1,
-        timestamp_millis: int = -1,
-        shard_id: str = '',
+    key: PrivateKey,
+    term: str,
+    phlo_price: int,
+    phlo_limit: int,
+    valid_after_block_no: int = -1,
+    timestamp_millis: int = -1,
+    shard_id: str = "",
 ) -> DeployDataProto:
     if timestamp_millis < 0:
         timestamp_millis = next_timestamp_millis(key.get_public_key().to_bytes())
@@ -96,7 +96,7 @@ def create_deploy_data(
         validAfterBlockNumber=valid_after_block_no,
         timestamp=timestamp_millis,
         shardId=shard_id,
-        sigAlgorithm='secp256k1',
+        sigAlgorithm="secp256k1",
     )
     data.sig = sign_deploy_data(key, data)
     return data

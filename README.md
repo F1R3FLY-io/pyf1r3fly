@@ -41,7 +41,7 @@ with F1r3flyClient("localhost", 40401) as client:
     # Deploy and read result in one call
     pars, block_hash, block_number = deploy_and_read(
         client,
-        'new deployId(`rho:system:deployId`) in { deployId!(42) }',
+        "new deployId(`rho:system:deployId`) in { deployId!(42) }",
         key,
         inclusion_timeout=30,
         finalization_timeout=60,
@@ -106,9 +106,33 @@ produced (`f1r3fly/tests/resources/blocks/SOURCE` names its revision).
 
 ### Running Tests and Linting
 
-	python -m pytest f1r3fly/tests
+    python -m pytest                    # unit tier; the integration tier is deselected
     python -m mypy f1r3fly
-    isort --recursive --check-only f1r3fly
+    ruff check .
+    ruff format --check .
+
+`./scripts/check-changes.sh --all` runs all of these, and shellcheck on the
+shell scripts. The git hooks run the same checks on commit and on push
+(install them with `./scripts/setup-hooks.sh`).
+
+The integration tier starts a standalone node from a f1r3node-rust binary:
+
+    F1R3FLY_NODE_BINARY=/path/to/node python -m pytest -m integration f1r3fly/tests/integration
+
+### Opening a Pull Request
+
+GitHub records this repository as a fork of `rchain/pyrchain`. Its web UI and
+`gh` therefore offer `rchain/pyrchain` as the default base for a new pull
+request. Open pull requests against `F1R3FLY-io/pyf1r3fly`:
+
+- **gh:** `./scripts/setup-hooks.sh` sets the default repository for this
+  clone (`gh repo set-default F1R3FLY-io/pyf1r3fly`). After that,
+  `gh pr create` targets this repository.
+- **Web UI:** use the compare page of this repository, for example
+  `https://github.com/F1R3FLY-io/pyf1r3fly/compare/dev...<your-branch>`.
+  The link that `git push` prints and the "Compare & pull request" button
+  select `rchain/pyrchain` as the base repository. Change it to
+  `F1R3FLY-io/pyf1r3fly` before you create the pull request.
 
 ## Deploy admission failures
 

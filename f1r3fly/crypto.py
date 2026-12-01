@@ -11,13 +11,14 @@ from eth_hash.auto import keccak
 from eth_keyfile import extract_key_from_keyfile
 
 from f1r3fly.pb.CasperMessage_pb2 import (
-    BlockCommitmentProto, BlockMessageProto,
+    BlockCommitmentProto,
+    BlockMessageProto,
 )
 
 VAULTADDR_LENGTH = 40
 
 
-def blake2b_32(data: bytes = b'') -> hashlib.blake2b:
+def blake2b_32(data: bytes = b"") -> hashlib.blake2b:
     return hashlib.blake2b(data, digest_size=32)
 
 
@@ -102,26 +103,31 @@ def block_commitment(block: BlockMessageProto) -> BlockCommitmentProto:
     commitment = BlockCommitmentProto(
         preStateHash=state.preStateHash,
         postStateHash=state.postStateHash,
-        bondsRoot=_merkle_root([
-            _hash_leaf(_LEAF_BOND, bond.SerializeToString())
-            for bond in sorted(state.bonds, key=lambda bond: bond.validator)
-        ]),
-        justificationsRoot=_merkle_root([
-            _hash_leaf(
-                _LEAF_JUSTIFICATION,
-                struct.pack('<I', len(j.validator)) + j.validator + j.latestBlockHash,
-            )
-            for j in block.justifications
-        ]),
+        bondsRoot=_merkle_root(
+            [
+                _hash_leaf(_LEAF_BOND, bond.SerializeToString())
+                for bond in sorted(state.bonds, key=lambda bond: bond.validator)
+            ]
+        ),
+        justificationsRoot=_merkle_root(
+            [
+                _hash_leaf(
+                    _LEAF_JUSTIFICATION,
+                    struct.pack("<I", len(j.validator)) + j.validator + j.latestBlockHash,
+                )
+                for j in block.justifications
+            ]
+        ),
         blockNumber=state.blockNumber,
-        rejectedRoot=_merkle_root([
-            _hash_leaf(_LEAF_REJECTED_DEPLOY, rejected.SerializeToString())
-            for rejected in sorted(body.rejectedDeploys, key=lambda rejected: rejected.sig)
-        ]),
-        appliedFromScopeRoot=_merkle_root([
-            _hash_leaf(_LEAF_APPLIED_FROM_SCOPE_SIG, sig)
-            for sig in sorted(body.appliedFromScope)
-        ]),
+        rejectedRoot=_merkle_root(
+            [
+                _hash_leaf(_LEAF_REJECTED_DEPLOY, rejected.SerializeToString())
+                for rejected in sorted(body.rejectedDeploys, key=lambda rejected: rejected.sig)
+            ]
+        ),
+        appliedFromScopeRoot=_merkle_root(
+            [_hash_leaf(_LEAF_APPLIED_FROM_SCOPE_SIG, sig) for sig in sorted(body.appliedFromScope)]
+        ),
         mergeBase=body.mergeBase,
         bodyExtraBytes=body.extraBytes,
         sender=block.sender,
@@ -133,54 +139,56 @@ def block_commitment(block: BlockMessageProto) -> BlockCommitmentProto:
         sig=block.sig,
     )
     commitment.header.CopyFrom(block.header)
-    if body.HasField('v6'):
+    if body.HasField("v6"):
         commitment.v6.CopyFrom(body.v6)
     return commitment
 
 
 def _field(data: bytes) -> bytes:
-    return struct.pack('<I', len(data)) + data
+    return struct.pack("<I", len(data)) + data
 
 
 def _root(name: str, data: bytes) -> bytes:
     if len(data) != 32:
-        raise ValueError(f'{name} is {len(data)} bytes, not 32')
+        raise ValueError(f"{name} is {len(data)} bytes, not 32")
     return data
 
 
 def _v6_body(commitment: BlockCommitmentProto) -> bytes:
-    if not commitment.HasField('v6'):
-        return b''
+    if not commitment.HasField("v6"):
+        return b""
     v6 = commitment.v6.SerializeToString()
-    return bytes([_V6_BODY_MARKER]) + struct.pack('<Q', len(v6)) + v6
+    return bytes([_V6_BODY_MARKER]) + struct.pack("<Q", len(v6)) + v6
 
 
 def _header_preimage(commitment: BlockCommitmentProto) -> bytes:
-    return b''.join([
-        bytes([BLOCK_HASH_SCHEME_VERSION]),
-        _field(commitment.header.SerializeToString()),
-        _field(commitment.preStateHash),
-        _field(commitment.postStateHash),
-        _root('bondsRoot', commitment.bondsRoot),
-        _root('justificationsRoot', commitment.justificationsRoot),
-        struct.pack('<q', commitment.blockNumber),
-        _root('rejectedRoot', commitment.rejectedRoot),
-        _root('appliedFromScopeRoot', commitment.appliedFromScopeRoot),
-        _field(commitment.mergeBase),
-        _field(commitment.bodyExtraBytes),
-        _v6_body(commitment),
-        _field(commitment.sender),
-        _field(commitment.sigAlgorithm.encode()),
-        struct.pack('<i', commitment.seqNum),
-        _field(commitment.shardId.encode()),
-        _field(commitment.extraBytes),
-    ])
+    return b"".join(
+        [
+            bytes([BLOCK_HASH_SCHEME_VERSION]),
+            _field(commitment.header.SerializeToString()),
+            _field(commitment.preStateHash),
+            _field(commitment.postStateHash),
+            _root("bondsRoot", commitment.bondsRoot),
+            _root("justificationsRoot", commitment.justificationsRoot),
+            struct.pack("<q", commitment.blockNumber),
+            _root("rejectedRoot", commitment.rejectedRoot),
+            _root("appliedFromScopeRoot", commitment.appliedFromScopeRoot),
+            _field(commitment.mergeBase),
+            _field(commitment.bodyExtraBytes),
+            _v6_body(commitment),
+            _field(commitment.sender),
+            _field(commitment.sigAlgorithm.encode()),
+            struct.pack("<i", commitment.seqNum),
+            _field(commitment.shardId.encode()),
+            _field(commitment.extraBytes),
+        ]
+    )
 
 
 def commitment_hash(commitment: BlockCommitmentProto) -> bytes:
     """The block hash a commitment commits to (the node's Merkle scheme v3)."""
     header_leaf = _hash_leaf(_LEAF_HEADER, _header_preimage(commitment))
-    deploys_root = _root('deploysRoot', commitment.deploysRoot)
+    deploys_root = _root("deploysRoot", commitment.deploysRoot)
     return blake2b_32(bytes([_TOP_DOMAIN]) + header_leaf + deploys_root).digest()
 
 
@@ -190,16 +198,16 @@ def gen_block_hash_from_block(block: BlockMessageProto) -> bytes:
 
 
 def verify_vault_address(vault_address: str) -> bool:
-    addrBytes = bitcoin.base58.decode(vault_address)
-    payload = addrBytes[:-4]
-    checksum = addrBytes[-4:]
-    checksumCalc = blake2b_32(payload).digest()
-    cal = checksumCalc[:4]
-    return checksum == cal and len(addrBytes) == VAULTADDR_LENGTH
+    addr_bytes = bitcoin.base58.decode(vault_address)
+    payload = addr_bytes[:-4]
+    checksum = addr_bytes[-4:]
+    checksum_calc = blake2b_32(payload).digest()
+    cal = checksum_calc[:4]
+    return checksum == cal and len(addr_bytes) == VAULTADDR_LENGTH
 
 
 def generate_vault_addr_from_eth(eth_address: str) -> str:
-    prefix = b'\0\0\0\0'
+    prefix = b"\0\0\0\0"
     pub_key_hash = keccak(bytes.fromhex(eth_address))
     payload = prefix + pub_key_hash
     payload_chksum = blake2b_32(payload).digest()[:4]
@@ -208,24 +216,21 @@ def generate_vault_addr_from_eth(eth_address: str) -> str:
 
 
 class PublicKey:
-
     @classmethod
-    def from_bytes(cls, b: bytes) -> 'PublicKey':
+    def from_bytes(cls, b: bytes) -> "PublicKey":
         if len(b) == 65:
             b = b[1:]  # remove 0x04 prefix
         return cls(VerifyingKey.from_string(b, curve=SECP256k1))
 
     @classmethod
-    def from_hex(cls, s: str) -> 'PublicKey':
+    def from_hex(cls, s: str) -> "PublicKey":
         return cls.from_bytes(bytes.fromhex(s))
 
     def __init__(self, _pub_key: VerifyingKey):
         self._pub_key = _pub_key
 
     def verify(self, signature: bytes, data: bytes) -> bool:
-        return self._pub_key.verify(
-            signature, data, hashfunc=blake2b_32, sigdecode=sigdecode_der
-        )
+        return self._pub_key.verify(signature, data, hashfunc=blake2b_32, sigdecode=sigdecode_der)
 
     def verify_block_hash(self, signature: bytes, block_hash: bytes) -> bool:
         return self._pub_key.verify_digest(signature, block_hash, sigdecode=sigdecode_der)
@@ -234,7 +239,7 @@ class PublicKey:
         return self.to_bytes().hex().lower() if lower else self.to_bytes().hex()
 
     def to_bytes(self) -> bytes:
-        return b'\x04' + self._pub_key.to_string()
+        return b"\x04" + self._pub_key.to_string()
 
     def get_vault_address(self) -> str:
         eth_address = self.get_eth_address()
@@ -252,41 +257,40 @@ class PublicKey:
 
 class PrivateKey:
     @classmethod
-    def from_eth_keyfile(cls, path: str, password: Optional[str] = None) -> 'PrivateKey':
+    def from_eth_keyfile(cls, path: str, password: Optional[str] = None) -> "PrivateKey":
         # eth-keyfile expects password as bytes
-        password_bytes = password.encode('utf-8') if password else b''
+        password_bytes = password.encode("utf-8") if password else b""
         key_bytes = extract_key_from_keyfile(path, password_bytes)
         return cls.from_bytes(key_bytes)
 
     @classmethod
-    def generate(cls) -> 'PrivateKey':
+    def generate(cls) -> "PrivateKey":
         return cls(SigningKey.generate(curve=SECP256k1))
 
     @classmethod
-    def from_bytes(cls, b: bytes) -> 'PrivateKey':
+    def from_bytes(cls, b: bytes) -> "PrivateKey":
         return cls(SigningKey.from_string(b, curve=SECP256k1))
 
     @classmethod
-    def from_hex(cls, s: str) -> 'PrivateKey':
+    def from_hex(cls, s: str) -> "PrivateKey":
         return cls.from_bytes(bytes.fromhex(s))
 
     @classmethod
-    def from_seed(cls, seed: int) -> 'PrivateKey':
+    def from_seed(cls, seed: int) -> "PrivateKey":
         rand = random.Random(seed)
-        key_bytes = rand.getrandbits(32 * 8).to_bytes(32, 'big')
+        key_bytes = rand.getrandbits(32 * 8).to_bytes(32, "big")
         return cls.from_bytes(key_bytes)
 
     def __init__(self, _key: SigningKey):
         self._key = _key
 
     def sign(self, data: bytes) -> bytes:
-        return self._key.sign(
-            data, hashfunc=blake2b_32, sigencode=sigencode_der_canonize
-        )
+        return self._key.sign(data, hashfunc=blake2b_32, sigencode=sigencode_der_canonize)
 
-    def sign_deterministic(self, data: bytes, extra_entropy: bytes = b'') -> bytes:
-        return self._key.sign_deterministic(data, hashfunc=blake2b_32, sigencode=sigencode_der_canonize,
-                                            extra_entropy=extra_entropy)
+    def sign_deterministic(self, data: bytes, extra_entropy: bytes = b"") -> bytes:
+        return self._key.sign_deterministic(
+            data, hashfunc=blake2b_32, sigencode=sigencode_der_canonize, extra_entropy=extra_entropy
+        )
 
     def sign_block_hash(self, block_hash: bytes) -> bytes:
         return self._key.sign_digest(block_hash, sigencode=sigencode_der_canonize)

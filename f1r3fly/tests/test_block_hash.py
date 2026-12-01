@@ -6,29 +6,39 @@ The golden hashes are the node's own (``merkle_block_hash_tests`` in
 ``dev`` and a protocol 7 block with a v6 body from f1r3node-rust PR #1118.
 ``resources/blocks/SOURCE`` names the node revisions.
 """
+
 import os
 from typing import List
 
 import pytest
 
 from f1r3fly.crypto import (
-    block_commitment, commitment_hash, gen_block_hash_from_block,
+    block_commitment,
+    commitment_hash,
+    gen_block_hash_from_block,
 )
 from f1r3fly.pb.CasperMessage_pb2 import (
-    AttestationProto, BlockCommitmentProto, BlockMessageProto, BondProto,
-    JustificationProto, ProcessedSystemDeployProto, RejectedDeployProto,
-    SlashSystemDeployDataProto, SystemDeployDataProto, V6BodyProto,
+    AttestationProto,
+    BlockCommitmentProto,
+    BlockMessageProto,
+    BondProto,
+    JustificationProto,
+    ProcessedSystemDeployProto,
+    RejectedDeployProto,
+    SlashSystemDeployDataProto,
+    SystemDeployDataProto,
+    V6BodyProto,
 )
 
-BLOCKS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'resources', 'blocks')
+BLOCKS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources", "blocks")
 
 
 def _empty_block() -> BlockMessageProto:
     """The node's ``empty_block()`` test fixture."""
     block = BlockMessageProto(
         sender=bytes(33),
-        sigAlgorithm='secp256k1',
-        shardId='test-shard',
+        sigAlgorithm="secp256k1",
+        shardId="test-shard",
     )
     block.header.timestamp = 1_700_000_000_000
     block.header.version = 1
@@ -39,6 +49,7 @@ def _empty_block() -> BlockMessageProto:
 
 def _slash_system_deploy(seed: int) -> ProcessedSystemDeployProto:
     """The node's ``processed_system_deploy_slash(seed)`` test fixture."""
+
     def commitment(nonce: int) -> BlockCommitmentProto:
         block = _empty_block()
         block.seqNum = seed
@@ -65,7 +76,7 @@ def _populated_block() -> BlockMessageProto:
     state = block.body.state
     state.preStateHash = bytes([5]) * 32
     state.postStateHash = bytes([6]) * 32
-    state.bonds.append(BondProto(validator=bytes([7]) * 65, stake=(100).to_bytes(32, 'big')))
+    state.bonds.append(BondProto(validator=bytes([7]) * 65, stake=(100).to_bytes(32, "big")))
     state.blockNumber = 42
     block.body.rejectedDeploys.append(
         RejectedDeployProto(sig=bytes([8]) * 64, duplicate=True, carrier=bytes([9]) * 32)
@@ -85,27 +96,27 @@ def _populated_block() -> BlockMessageProto:
 
 def test_empty_block_matches_node_golden_hash() -> None:
     assert gen_block_hash_from_block(_empty_block()).hex() == (
-        '602ea568b611a2a16415363ffd358f08afa358a231094bce24b755e8a6f631f2'
+        "602ea568b611a2a16415363ffd358f08afa358a231094bce24b755e8a6f631f2"
     )
 
 
 def test_populated_block_matches_node_golden_hash() -> None:
     assert gen_block_hash_from_block(_populated_block()).hex() == (
-        '32d5b2c9339bb446ea23c20cde55b24873ef5f03866a2545fbd8ad5ac7e38b03'
+        "32d5b2c9339bb446ea23c20cde55b24873ef5f03866a2545fbd8ad5ac7e38b03"
     )
 
 
 def test_hash_ignores_block_hash_and_signature() -> None:
     block = _populated_block()
     before = gen_block_hash_from_block(block)
-    block.blockHash = b'\x01' * 32
-    block.sig = b'\x02' * 64
+    block.blockHash = b"\x01" * 32
+    block.sig = b"\x02" * 64
     assert gen_block_hash_from_block(block) == before
 
 
 def test_commitment_carries_signature_but_hash_ignores_it() -> None:
     block = _populated_block()
-    block.sig = b'\x02' * 64
+    block.sig = b"\x02" * 64
     commitment = block_commitment(block)
     assert commitment.sig == block.sig
     assert commitment_hash(commitment) == gen_block_hash_from_block(block)
@@ -117,20 +128,22 @@ def test_commitment_hash_survives_the_wire() -> None:
     assert commitment_hash(wire) == commitment_hash(commitment)
 
 
-@pytest.mark.parametrize('field', ['chainId', 'extraBytes'])
+@pytest.mark.parametrize("field", ["chainId", "extraBytes"])
 def test_hash_commits_to_header_fields(field: str) -> None:
     block = _populated_block()
     before = gen_block_hash_from_block(block)
-    setattr(block.header, field, b'\xff')
+    setattr(block.header, field, b"\xff")
     assert gen_block_hash_from_block(block) != before
 
 
 def _attested(*records: bytes) -> BlockMessageProto:
     block = _empty_block()
-    block.body.v6.CopyFrom(V6BodyProto(
-        attestation=AttestationProto(blockHash=b'E', root=b'r'),
-        records=list(records),
-    ))
+    block.body.v6.CopyFrom(
+        V6BodyProto(
+            attestation=AttestationProto(blockHash=b"E", root=b"r"),
+            records=list(records),
+        )
+    )
     return block
 
 
@@ -139,13 +152,13 @@ def test_v6_body_is_part_of_the_block_hash() -> None:
     legacy = _empty_block()
     empty_v6 = _empty_block()
     empty_v6.body.v6.SetInParent()
-    one = _attested(b'record-1')
-    other = _attested(b'record-2')
+    one = _attested(b"record-1")
+    other = _attested(b"record-2")
     assert gen_block_hash_from_block(legacy) != gen_block_hash_from_block(empty_v6)
     assert gen_block_hash_from_block(empty_v6) != gen_block_hash_from_block(one)
     assert gen_block_hash_from_block(one) != gen_block_hash_from_block(other)
     commitment = block_commitment(one)
-    assert commitment.HasField('v6')
+    assert commitment.HasField("v6")
     wire = BlockCommitmentProto.FromString(commitment.SerializeToString())
     assert wire == commitment
     assert commitment_hash(wire) == gen_block_hash_from_block(one)
@@ -153,42 +166,42 @@ def test_v6_body_is_part_of_the_block_hash() -> None:
 
 def test_block_without_v6_body_hashes_as_before() -> None:
     commitment = block_commitment(_empty_block())
-    assert not commitment.HasField('v6')
+    assert not commitment.HasField("v6")
 
 
 def test_commitment_hash_rejects_short_roots() -> None:
     commitment = block_commitment(_empty_block())
-    commitment.bondsRoot = b'\x00' * 31
-    with pytest.raises(ValueError, match='bondsRoot'):
+    commitment.bondsRoot = b"\x00" * 31
+    with pytest.raises(ValueError, match="bondsRoot"):
         commitment_hash(commitment)
 
 
 def _node_blocks() -> List[str]:
     if not os.path.isdir(BLOCKS_DIR):
         return []
-    return sorted(name[:-4] for name in os.listdir(BLOCKS_DIR) if name.endswith('.bin'))
+    return sorted(name[:-4] for name in os.listdir(BLOCKS_DIR) if name.endswith(".bin"))
 
 
 def _load(name: str) -> BlockMessageProto:
-    with open(os.path.join(BLOCKS_DIR, f'{name}.bin'), 'rb') as f:
+    with open(os.path.join(BLOCKS_DIR, f"{name}.bin"), "rb") as f:
         return BlockMessageProto.FromString(f.read())
 
 
 def test_node_fixtures_are_present() -> None:
     names = _node_blocks()
-    assert names, 'no node-produced block fixtures'
-    assert any(_slashes(_load(n)) for n in names), 'no fixture carries a slash'
-    assert any(_load(n).body.HasField('v6') for n in names), 'no fixture carries a v6 body'
-    assert any(not _load(n).body.HasField('v6') for n in names), 'no protocol 1 fixture'
+    assert names, "no node-produced block fixtures"
+    assert any(_slashes(_load(n)) for n in names), "no fixture carries a slash"
+    assert any(_load(n).body.HasField("v6") for n in names), "no fixture carries a v6 body"
+    assert any(not _load(n).body.HasField("v6") for n in names), "no protocol 1 fixture"
 
 
-@pytest.mark.parametrize('name', _node_blocks())
+@pytest.mark.parametrize("name", _node_blocks())
 def test_node_block_hash(name: str) -> None:
     block = _load(name)
     assert gen_block_hash_from_block(block) == block.blockHash
 
 
-@pytest.mark.parametrize('name', _node_blocks())
+@pytest.mark.parametrize("name", _node_blocks())
 def test_node_block_commitment_hashes_to_block_hash(name: str) -> None:
     block = _load(name)
     commitment = BlockCommitmentProto.FromString(block_commitment(block).SerializeToString())
@@ -197,17 +210,18 @@ def test_node_block_commitment_hashes_to_block_hash(name: str) -> None:
 
 def _slashes(block: BlockMessageProto) -> List[SlashSystemDeployDataProto]:
     return [
-        d.systemDeploy.slashSystemDeploy for d in block.body.systemDeploys
-        if d.systemDeploy.WhichOneof('systemDeploy') == 'slashSystemDeploy'
+        d.systemDeploy.slashSystemDeploy
+        for d in block.body.systemDeploys
+        if d.systemDeploy.WhichOneof("systemDeploy") == "slashSystemDeploy"
     ]
 
 
-@pytest.mark.parametrize('name', [n for n in _node_blocks() if _slashes(_load(n))])
+@pytest.mark.parametrize("name", [n for n in _node_blocks() if _slashes(_load(n))])
 def test_node_slash_evidence_round_trips(name: str) -> None:
     for slash in _slashes(_load(name)):
         first = commitment_hash(slash.first)
         second = commitment_hash(slash.second)
-        assert first < second, 'evidence must be ordered by block hash'
+        assert first < second, "evidence must be ordered by block hash"
         for c in (slash.first, slash.second):
             again = BlockCommitmentProto.FromString(c.SerializeToString())
             assert again == c
