@@ -39,6 +39,7 @@ pyf1r3fly/
   scripts/
     check-changes.sh       # Lint, static analysis and unit tests (hooks and CI)
     setup-hooks.sh         # Installs the git hooks and their Python tools
+    pr-link.sh             # The pull request link that the pre-push hook prints
   .githooks/               # pre-commit and pre-push hooks
   .github/
     workflows/             # CI: lint, unit, integration, link check, publish
@@ -84,7 +85,10 @@ default repository (see "Opening Pull Requests").
   validation and shellcheck on the staged files, then `mypy f1r3fly` and the
   unit tier.
 - **pre-push:** runs the same checks on the files that the pushed commits
-  change. This catches commits made with `--no-verify`.
+  change. This catches commits made with `--no-verify`. When the checks pass,
+  it prints a pull request link for each pushed branch
+  (`scripts/pr-link.sh`). Use that link, not the link that GitHub prints. The
+  GitHub link selects `rchain/pyrchain` as the base.
 
 The hooks only check. They do not rewrite or stage files. Each check has a
 `SKIP_*` variable (see `scripts/check-changes.sh`). Bypass a hook with
@@ -140,6 +144,12 @@ default repository. In the web UI, use
 `https://github.com/F1R3FLY-io/pyf1r3fly/compare/dev...<your-branch>`, or
 change the base repository by hand.
 
+Set the base branch to `dev`. Only `promote/*` and `hotfix/*` branches go to
+`main`. The repository also has a legacy `master` branch. No workflow, queue
+or ruleset uses it. When you change the base repository from
+`rchain/pyrchain` in the web UI, the base branch can stay `master`. Pull
+request #20 merged into `master` in this way.
+
 Use the pull request template (`.github/pull_request_template.md`). Name the
 node build that the integration tests used.
 
@@ -158,16 +168,36 @@ between `dev` and `main`, as in system-integration:
 
 Mergify merges pull requests into `dev` and `main` (`.mergify.yml`). After CI
 passes and a maintainer approves, tick Mergify's queue checkbox or comment
-`@Mergifyio queue`. Mergify updates the branch with the base, runs the CI
-again, and merges with a merge commit. Only `promote/*` and `hotfix/*`
-branches can enter the `main` queue.
+`@Mergifyio queue`. Mergify does not queue a pull request without this
+request. It can update the branch with the base and run the CI again. It
+merges with a merge commit. Only `promote/*` and `hotfix/*` branches can enter
+the `main` queue.
 
-An administrator sets up the repository for the workflow once:
+### Branch Rulesets
+
+| Ruleset | Branch | Rules |
+|---------|--------|-------|
+| `dev-nodelete` | `dev` | No deletion, no force push |
+| `devProtect` | `dev` | No deletion, no force push, a pull request with 1 approval, the 8 CI checks |
+| `main-nopush` | `main` | No deletion, no force push, a pull request with 1 approval, the 8 CI checks with the branch up to date. Merge or squash only. Mergify can bypass it. |
+
+The 8 CI checks are Promotion Source, Lint and static analysis, Unit tests
+(Python 3.10, 3.11, 3.12 and 3.13), Integration tests (standalone node) and
+Markdown Link Check. `.mergify.yml` requires the same checks. When you add or
+rename a CI job, change the rulesets and `.mergify.yml` together. A unit test
+compares `.mergify.yml` with the CI job names.
+
+### Repository Setup
+
+An administrator set up the repository for the workflow on 2026-12-01:
 
 - A `release-credentials` environment that allows `main` only.
 - In that environment, the `PROMOTION_APP_ID` variable and the
-  `PROMOTION_APP_PRIVATE_KEY` secret of the promotion GitHub App.
-- The promotion GitHub App, installed on this repository.
+  `PROMOTION_APP_PRIVATE_KEY` secret of the promotion GitHub App
+  (`f1r3node-promotion`, which system-integration and f1r3node-rust also use).
+- The promotion GitHub App and the Mergify GitHub App, installed on this
+  repository.
+- The rulesets above, and the deletion of head branches after a merge.
 
 ## LLM Development Philosophy
 
