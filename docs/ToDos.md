@@ -108,7 +108,7 @@ tasks:
       - "main is not ahead of dev"
   - id: TASK-005-2
     title: "Confirm that Dependabot alert #1 is closed"
-    status: pending
+    status: complete
     acceptance:
       - "The alert state is fixed or closed"
   - id: TASK-005-3

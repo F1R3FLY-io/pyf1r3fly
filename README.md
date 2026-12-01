@@ -130,7 +130,9 @@ request. Open pull requests against `F1R3FLY-io/pyf1r3fly`:
 - **gh:** `./scripts/setup-hooks.sh` sets the default repository for this
   clone (`gh repo set-default F1R3FLY-io/pyf1r3fly`). After that,
   `gh pr create` targets this repository.
-- **Web UI:** use the compare page of this repository, for example
+- **Web UI:** after the checks pass, the pre-push hook prints
+  `Open a pull request:` with the correct link for each pushed branch. The
+  link is the compare page of this repository, for example
   `https://github.com/F1R3FLY-io/pyf1r3fly/compare/dev...<your-branch>`.
   The link that `git push` prints and the "Compare & pull request" button
   select `rchain/pyrchain` as the base repository. Change it to

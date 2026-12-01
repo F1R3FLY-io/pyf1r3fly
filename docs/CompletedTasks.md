@@ -70,6 +70,10 @@ tasks:
     title: "First promotion of dev into main"
     status: complete
     completed_at: 2026-12-01
+  - id: TASK-003-9
+    title: "The pre-push hook prints the correct pull request link"
+    status: complete
+    completed_at: 2026-12-01
 ---
 ```
 
@@ -200,7 +204,7 @@ dependency.
 
 | Period | Epics Completed | Tasks Completed | Notes |
 |--------|------------------|-----------------|-------|
-| 2026-11-30 to 2026-12-01 | 3 | 15 | Pull requests #17, #18, #19, #21 and #22 |
+| 2026-11-30 to 2026-12-01 | 3 | 16 | Pull requests #17, #18, #19, #21 and #22 |
 
 ---
 

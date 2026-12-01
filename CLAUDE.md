@@ -39,6 +39,7 @@ pyf1r3fly/
   scripts/
     check-changes.sh       # Lint, static analysis and unit tests (hooks and CI)
     setup-hooks.sh         # Installs the git hooks and their Python tools
+    pr-link.sh             # The pull request link that the pre-push hook prints
   .githooks/               # pre-commit and pre-push hooks
   .github/
     workflows/             # CI: lint, unit, integration, link check, publish
@@ -84,7 +85,10 @@ default repository (see "Opening Pull Requests").
   validation and shellcheck on the staged files, then `mypy f1r3fly` and the
   unit tier.
 - **pre-push:** runs the same checks on the files that the pushed commits
-  change. This catches commits made with `--no-verify`.
+  change. This catches commits made with `--no-verify`. When the checks pass,
+  it prints a pull request link for each pushed branch
+  (`scripts/pr-link.sh`). Use that link, not the link that GitHub prints. The
+  GitHub link selects `rchain/pyrchain` as the base.
 
 The hooks only check. They do not rewrite or stage files. Each check has a
 `SKIP_*` variable (see `scripts/check-changes.sh`). Bypass a hook with

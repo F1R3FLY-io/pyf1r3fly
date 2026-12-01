@@ -40,9 +40,9 @@ title: "Detach the repository from the rchain/pyrchain fork network"
 category: technical_debt
 priority: p3
 added_at: 2026-12-01
-reason_deferred: "Only GitHub Support can detach a fork. The docs and the gh default repository work around it."
+reason_deferred: "Only an administrator or GitHub Support can detach a fork. The pre-push hook link, the docs and the gh default repository work around it."
 promotion_criteria:
-  - "Another pull request goes to rchain/pyrchain or to the legacy master branch by mistake"
+  - "Another pull request goes to rchain/pyrchain or to the legacy master branch by mistake (pull requests #20 and #25 did)"
 ---
 ```
 
@@ -60,28 +60,7 @@ Future features that have been identified but aren't yet prioritized.
 
 ---
 
-#### BACKLOG-FI-001: Print the correct compare link after a push
-
-```yaml
----
-backlog_id: BACKLOG-FI-001
-title: "Print the correct compare link after a push"
-category: feature_idea
-priority: p3
-added_at: 2026-12-01
-user_story: null
-reason_deferred: "BACKLOG-TD-001 removes the need for it"
-promotion_criteria:
-  - "The fork cannot be detached"
----
-```
-
-**Description:** After its checks pass, the pre-push hook prints
-`https://github.com/F1R3FLY-io/pyf1r3fly/compare/dev...<branch>`, or `main`
-for `promote/*` and `hotfix/*` branches.
-
-**Value Proposition:** Contributors get a link with the correct base
-repository and branch.
+_No items._
 
 ---
 
