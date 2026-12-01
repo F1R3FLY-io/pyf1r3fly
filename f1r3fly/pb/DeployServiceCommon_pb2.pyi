@@ -326,14 +326,30 @@ class DeployFinalizationStatusQuery(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     DEPLOYSIG_FIELD_NUMBER: _builtins.int
+    DEPLOY_FIELD_NUMBER: _builtins.int
     deploySig: _builtins.bytes
+    @_builtins.property
+    def deploy(self) -> _CasperMessage_pb2.DeployDataProto:
+        """The saved signed deploy, for reconciling a sig the lifecycle register has
+        never observed (#1103). When set, `deploySig` must equal `deploy.sig` and
+        the deploy's signature is verified before any verdict: a never-observed
+        sig is then judged against the floor of the adopted last finalized block
+        instead of answering Pending unconditionally. Absent on pure sig lookups.
+        """
+
     def __init__(
         self,
         *,
         deploySig: _builtins.bytes = ...,
+        deploy: _CasperMessage_pb2.DeployDataProto | None = ...,
     ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["deploySig", b"deploySig"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_deploy", b"_deploy", "deploy", b"deploy"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_deploy", b"_deploy", "deploy", b"deploy", "deploySig", b"deploySig"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__deploy: _TypeAlias = _typing.Literal["deploy"]  # noqa: Y015
+    _WhichOneofArgType__deploy: _TypeAlias = _typing.Literal["_deploy", b"_deploy"]  # noqa: Y015
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__deploy) -> _WhichOneofReturnType__deploy | None: ...
 
 Global___DeployFinalizationStatusQuery: _TypeAlias = DeployFinalizationStatusQuery  # noqa: Y015
 
@@ -344,25 +360,45 @@ class DeployFinalizationStatusInfo(_message.Message):
     STATE_FIELD_NUMBER: _builtins.int
     REJECTIONCOUNT_FIELD_NUMBER: _builtins.int
     LATESTBLOCKHASH_FIELD_NUMBER: _builtins.int
+    BASISBLOCKHASH_FIELD_NUMBER: _builtins.int
+    BASISBLOCKHEIGHT_FIELD_NUMBER: _builtins.int
     state: Global___DeployFinalizationStateProto.ValueType
     rejectionCount: _builtins.int
     latestBlockHash: _builtins.bytes
     """Present when the sig has been included in at least one block.
     Absent (no field set) when the deploy is unknown to this node.
     """
+    basisBlockHash: _builtins.bytes
+    """The verdict basis a reconciled never-observed verdict (#1103) was judged
+    against: the floor of the adopted last finalized block. Absent on pure
+    register lookups and when this node could not resolve a floor. Fields 6+
+    stay free for the truncation-reporting follow-up (#424).
+    """
+    basisBlockHeight: _builtins.int
     def __init__(
         self,
         *,
         state: Global___DeployFinalizationStateProto.ValueType = ...,
         rejectionCount: _builtins.int = ...,
         latestBlockHash: _builtins.bytes | None = ...,
+        basisBlockHash: _builtins.bytes | None = ...,
+        basisBlockHeight: _builtins.int | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["_latestBlockHash", b"_latestBlockHash", "latestBlockHash", b"latestBlockHash"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_basisBlockHash", b"_basisBlockHash", "_basisBlockHeight", b"_basisBlockHeight", "_latestBlockHash", b"_latestBlockHash", "basisBlockHash", b"basisBlockHash", "basisBlockHeight", b"basisBlockHeight", "latestBlockHash", b"latestBlockHash"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["_latestBlockHash", b"_latestBlockHash", "latestBlockHash", b"latestBlockHash", "rejectionCount", b"rejectionCount", "state", b"state"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_basisBlockHash", b"_basisBlockHash", "_basisBlockHeight", b"_basisBlockHeight", "_latestBlockHash", b"_latestBlockHash", "basisBlockHash", b"basisBlockHash", "basisBlockHeight", b"basisBlockHeight", "latestBlockHash", b"latestBlockHash", "rejectionCount", b"rejectionCount", "state", b"state"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__basisBlockHash: _TypeAlias = _typing.Literal["basisBlockHash"]  # noqa: Y015
+    _WhichOneofArgType__basisBlockHash: _TypeAlias = _typing.Literal["_basisBlockHash", b"_basisBlockHash"]  # noqa: Y015
+    _WhichOneofReturnType__basisBlockHeight: _TypeAlias = _typing.Literal["basisBlockHeight"]  # noqa: Y015
+    _WhichOneofArgType__basisBlockHeight: _TypeAlias = _typing.Literal["_basisBlockHeight", b"_basisBlockHeight"]  # noqa: Y015
     _WhichOneofReturnType__latestBlockHash: _TypeAlias = _typing.Literal["latestBlockHash"]  # noqa: Y015
     _WhichOneofArgType__latestBlockHash: _TypeAlias = _typing.Literal["_latestBlockHash", b"_latestBlockHash"]  # noqa: Y015
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__basisBlockHash) -> _WhichOneofReturnType__basisBlockHash | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__basisBlockHeight) -> _WhichOneofReturnType__basisBlockHeight | None: ...
+    @_typing.overload
     def WhichOneof(self, oneof_group: _WhichOneofArgType__latestBlockHash) -> _WhichOneofReturnType__latestBlockHash | None: ...
 
 Global___DeployFinalizationStatusInfo: _TypeAlias = DeployFinalizationStatusInfo  # noqa: Y015

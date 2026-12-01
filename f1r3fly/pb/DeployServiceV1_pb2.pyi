@@ -24,26 +24,78 @@ else:
 DESCRIPTOR: _descriptor.FileDescriptor
 
 @_typing.final
+class PrunedStateInfo(_message.Message):
+    """Issue #1157: an rspace-state reader's structured "pruned below height N"
+    answer, mirroring `BlockPrunedInfo` for block bodies. The TARGET is a
+    block whose POST-STATE (or pre-state, for exploratory reads that use the
+    pre-state view) the reader was asked to walk; the walk could not proceed
+    because the retention sweep has deleted the trie subtree.
+
+    Clients that see `pruned` on a response know retry on this node will not
+    succeed — the state is gone, not transiently unavailable. Consult an
+    archive node with a deeper retention window.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    TARGET_BLOCK_HASH_FIELD_NUMBER: _builtins.int
+    TARGET_BLOCK_HEIGHT_FIELD_NUMBER: _builtins.int
+    RETENTION_FLOOR_FIELD_NUMBER: _builtins.int
+    target_block_hash: _builtins.bytes
+    """Hash of the block whose state the reader was asked for. Known from the
+    DAG metadata index, which is not swept.
+    """
+    target_block_height: _builtins.int
+    """Height of that block when it was retained."""
+    retention_floor: _builtins.int
+    """The responder's current rspace-history retention floor. The target's
+    height is STRICTLY LESS than this value (the GC retains blocks at the
+    floor itself: `compute_gc_retention_roots` walks `height ≥ floor`).
+    Derived from `CasperShardConf::state_retention_floor(LFB_height)` —
+    the same formula the sweeper uses.
+    """
+    def __init__(
+        self,
+        *,
+        target_block_hash: _builtins.bytes = ...,
+        target_block_height: _builtins.int = ...,
+        retention_floor: _builtins.int = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["retention_floor", b"retention_floor", "target_block_hash", b"target_block_hash", "target_block_height", b"target_block_height"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___PrunedStateInfo: _TypeAlias = PrunedStateInfo  # noqa: Y015
+
+@_typing.final
 class EventInfoResponse(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     ERROR_FIELD_NUMBER: _builtins.int
     RESULT_FIELD_NUMBER: _builtins.int
+    PRUNED_FIELD_NUMBER: _builtins.int
     @_builtins.property
     def error(self) -> _ServiceError_pb2.ServiceError: ...
     @_builtins.property
     def result(self) -> _DeployServiceCommon_pb2.BlockEventInfo: ...
+    @_builtins.property
+    def pruned(self) -> Global___PrunedStateInfo:
+        """Issue #1157: the block whose events were requested is within the DAG
+        but its state is below the retention window, so replay cannot
+        produce an event log.
+        """
+
     def __init__(
         self,
         *,
         error: _ServiceError_pb2.ServiceError | None = ...,
         result: _DeployServiceCommon_pb2.BlockEventInfo | None = ...,
+        pruned: Global___PrunedStateInfo | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "result", b"result"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "pruned", b"pruned", "result", b"result"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "result", b"result"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "pruned", b"pruned", "result", b"result"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "result"]  # noqa: Y015
+    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "result", "pruned"]  # noqa: Y015
     _WhichOneofArgType_message: _TypeAlias = _typing.Literal["message", b"message"]  # noqa: Y015
     def WhichOneof(self, oneof_group: _WhichOneofArgType_message) -> _WhichOneofReturnType_message | None: ...
 
@@ -55,24 +107,32 @@ class ExploratoryDeployResponse(_message.Message):
 
     ERROR_FIELD_NUMBER: _builtins.int
     RESULT_FIELD_NUMBER: _builtins.int
+    PRUNED_FIELD_NUMBER: _builtins.int
     COST_FIELD_NUMBER: _builtins.int
     cost: _builtins.int
     @_builtins.property
     def error(self) -> _ServiceError_pb2.ServiceError: ...
     @_builtins.property
     def result(self) -> _DeployServiceCommon_pb2.DataWithBlockInfo: ...
+    @_builtins.property
+    def pruned(self) -> Global___PrunedStateInfo:
+        """Issue #1157: the target block's state has been swept past the
+        retention floor, so the deploy cannot be executed against it.
+        """
+
     def __init__(
         self,
         *,
         error: _ServiceError_pb2.ServiceError | None = ...,
         result: _DeployServiceCommon_pb2.DataWithBlockInfo | None = ...,
+        pruned: Global___PrunedStateInfo | None = ...,
         cost: _builtins.int = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "result", b"result"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "pruned", b"pruned", "result", b"result"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["cost", b"cost", "error", b"error", "message", b"message", "result", b"result"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["cost", b"cost", "error", b"error", "message", b"message", "pruned", b"pruned", "result", b"result"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "result"]  # noqa: Y015
+    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "result", "pruned"]  # noqa: Y015
     _WhichOneofArgType_message: _TypeAlias = _typing.Literal["message", b"message"]  # noqa: Y015
     def WhichOneof(self, oneof_group: _WhichOneofArgType_message) -> _WhichOneofReturnType_message | None: ...
 
@@ -303,21 +363,29 @@ class RhoDataResponse(_message.Message):
 
     ERROR_FIELD_NUMBER: _builtins.int
     PAYLOAD_FIELD_NUMBER: _builtins.int
+    PRUNED_FIELD_NUMBER: _builtins.int
     @_builtins.property
     def error(self) -> _ServiceError_pb2.ServiceError: ...
     @_builtins.property
     def payload(self) -> Global___RhoDataPayload: ...
+    @_builtins.property
+    def pruned(self) -> Global___PrunedStateInfo:
+        """Issue #1157: the block whose state the data read targeted has been
+        swept past the retention floor.
+        """
+
     def __init__(
         self,
         *,
         error: _ServiceError_pb2.ServiceError | None = ...,
         payload: Global___RhoDataPayload | None = ...,
+        pruned: Global___PrunedStateInfo | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "payload", b"payload"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "payload", b"payload", "pruned", b"pruned"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "payload", b"payload"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "payload", b"payload", "pruned", b"pruned"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "payload"]  # noqa: Y015
+    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "payload", "pruned"]  # noqa: Y015
     _WhichOneofArgType_message: _TypeAlias = _typing.Literal["message", b"message"]  # noqa: Y015
     def WhichOneof(self, oneof_group: _WhichOneofArgType_message) -> _WhichOneofReturnType_message | None: ...
 

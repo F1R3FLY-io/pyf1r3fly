@@ -1126,9 +1126,13 @@ class ProcessedDeployProto(_message.Message):
     DEPLOYLOG_FIELD_NUMBER: _builtins.int
     ERRORED_FIELD_NUMBER: _builtins.int
     SYSTEMDEPLOYERROR_FIELD_NUMBER: _builtins.int
+    USERLOGSTART_FIELD_NUMBER: _builtins.int
+    USERLOGEND_FIELD_NUMBER: _builtins.int
     errored: _builtins.bool
     """true if deploy encountered a user error"""
     systemDeployError: _builtins.str
+    userLogStart: _builtins.int
+    userLogEnd: _builtins.int
     @_builtins.property
     def deploy(self) -> Global___DeployDataProto: ...
     @_builtins.property
@@ -1145,10 +1149,12 @@ class ProcessedDeployProto(_message.Message):
         deployLog: _abc.Iterable[Global___EventProto] | None = ...,
         errored: _builtins.bool = ...,
         systemDeployError: _builtins.str = ...,
+        userLogStart: _builtins.int = ...,
+        userLogEnd: _builtins.int = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["cost", b"cost", "deploy", b"deploy"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["cost", b"cost", "deploy", b"deploy", "deployLog", b"deployLog", "errored", b"errored", "systemDeployError", b"systemDeployError"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["cost", b"cost", "deploy", b"deploy", "deployLog", b"deployLog", "errored", b"errored", "systemDeployError", b"systemDeployError", "userLogEnd", b"userLogEnd", "userLogStart", b"userLogStart"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___ProcessedDeployProto: _TypeAlias = ProcessedDeployProto  # noqa: Y015
@@ -1747,3 +1753,46 @@ class StoreItemsMessageProto(_message.Message):
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___StoreItemsMessageProto: _TypeAlias = StoreItemsMessageProto  # noqa: Y015
+
+@_typing.final
+class StoreItemsPrunedResponseProto(_message.Message):
+    """Responder's answer when a requested rspace-history subtree has been
+    retention-swept. Mirrors `BlockPrunedResponseProto` on the peer-to-peer
+    wire so a joiner asking for state below the responder's retention floor
+    gets an explicit "pruned below height N" answer instead of a dropped
+    request (pre-#1157 silent-timeout behaviour). Issue #1157.
+
+    Absence of this response remains valid on the wire for peers that predate
+    it; the requester falls back to the existing timeout path and selects
+    another peer whose window covers the root.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    STARTPATH_FIELD_NUMBER: _builtins.int
+    RETENTION_FLOOR_FIELD_NUMBER: _builtins.int
+    retention_floor: _builtins.int
+    """The responder's current rspace-history retention floor, expressed as a
+    block number. State for every block STRICTLY BELOW this height has
+    been swept by the `enable_history_pruning` pass; blocks at the floor
+    itself are retained (`compute_gc_retention_roots` walks
+    `height ≥ floor`). Derived from
+    `CasperShardConf::state_retention_floor(LFB_height)` — the same
+    formula the sweeper uses.
+    """
+    @_builtins.property
+    def startPath(self) -> _containers.RepeatedCompositeFieldContainer[Global___StoreNodeKeyProto]:
+        """Echo of the request's startPath so the receiver can route the answer
+        back to the originating need.
+        """
+
+    def __init__(
+        self,
+        *,
+        startPath: _abc.Iterable[Global___StoreNodeKeyProto] | None = ...,
+        retention_floor: _builtins.int = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["retention_floor", b"retention_floor", "startPath", b"startPath"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___StoreItemsPrunedResponseProto: _TypeAlias = StoreItemsPrunedResponseProto  # noqa: Y015

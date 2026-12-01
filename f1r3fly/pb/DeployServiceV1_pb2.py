@@ -30,7 +30,7 @@ from . import RhoTypes_pb2 as RhoTypes__pb2
 from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x15\x44\x65ployServiceV1.proto\x12\tcasper.v1\x1a\x13\x43\x61sperMessage.proto\x1a\x12ServiceError.proto\x1a\x19\x44\x65ployServiceCommon.proto\x1a\x15scalapb/scalapb.proto\x1a\x0eRhoTypes.proto\x1a\x1bgoogle/protobuf/empty.proto\"x\n\x11\x45ventInfoResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12(\n\x06result\x18\x02 \x01(\x0b\x32\x16.casper.BlockEventInfoH\x00\x42\t\n\x07message\"\x91\x01\n\x19\x45xploratoryDeployResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12+\n\x06result\x18\x02 \x01(\x0b\x32\x19.casper.DataWithBlockInfoH\x00\x12\x0c\n\x04\x63ost\x18\x03 \x01(\x04\x42\t\n\x07message\"]\n\x0e\x44\x65ployResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x10\n\x06result\x18\x02 \x01(\tH\x00\x42\t\n\x07message\"r\n\rBlockResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12&\n\tblockInfo\x18\x02 \x01(\x0b\x32\x11.casper.BlockInfoH\x00\x42\t\n\x07message\"g\n\x17VisualizeBlocksResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x11\n\x07\x63ontent\x18\x02 \x01(\tH\x00\x42\t\n\x07message\"e\n\x15MachineVerifyResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x11\n\x07\x63ontent\x18\x02 \x01(\tH\x00\x42\t\n\x07message\"\xe1\x01\n\x11\x42lockInfoResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12+\n\tblockInfo\x18\x02 \x01(\x0b\x32\x16.casper.LightBlockInfoH\x00\x12,\n\x06pruned\x18\x03 \x01(\x0b\x32\x1a.casper.v1.BlockPrunedInfoH\x00\x12\x36\n\x0bunavailable\x18\x04 \x01(\x0b\x32\x1f.casper.v1.BlockUnavailableInfoH\x00\x42\t\n\x07message\"J\n\x0f\x42lockPrunedInfo\x12\x0c\n\x04hash\x18\x01 \x01(\x0c\x12\x14\n\x0c\x62lock_height\x18\x02 \x01(\x03\x12\x13\n\x0bprune_floor\x18\x03 \x01(\x03\"O\n\x14\x42lockUnavailableInfo\x12\x0c\n\x04hash\x18\x01 \x01(\x0c\x12\x14\n\x0c\x62lock_height\x18\x02 \x01(\x03\x12\x13\n\x0bprune_floor\x18\x03 \x01(\x03\"z\n\x0fRhoDataResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12,\n\x07payload\x18\x02 \x01(\x0b\x32\x19.casper.v1.RhoDataPayloadH\x00\x42\t\n\x07message\"Y\n\x0eRhoDataPayload\x12\x18\n\x03par\x18\x01 \x03(\x0b\x32\x0b.rhoapi.Par\x12-\n\x05\x62lock\x18\x02 \x01(\x0b\x32\x16.casper.LightBlockInfoB\x06\xe2?\x03\xf0\x01\x01\"\x90\x01\n\x1a\x43ontinuationAtNameResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x37\n\x07payload\x18\x02 \x01(\x0b\x32$.casper.v1.ContinuationAtNamePayloadH\x00\x42\t\n\x07message\"e\n\x19\x43ontinuationAtNamePayload\x12\x38\n\x0c\x62lockResults\x18\x01 \x03(\x0b\x32\".casper.ContinuationsWithBlockInfo\x12\x0e\n\x06length\x18\x02 \x01(\x05\"\xd5\x01\n\x12\x46indDeployResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12+\n\tblockInfo\x18\x02 \x01(\x0b\x32\x16.casper.LightBlockInfoH\x00\x12?\n\x11\x66inalizationState\x18\x03 \x01(\x0e\x32$.casper.DeployFinalizationStateProto\x12\x16\n\x0erejectionCount\x18\x04 \x01(\rB\t\n\x07message\"\x90\x01\n\x1aPrivateNamePreviewResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x37\n\x07payload\x18\x02 \x01(\x0b\x32$.casper.v1.PrivateNamePreviewPayloadH\x00\x42\t\n\x07message\"(\n\x19PrivateNamePreviewPayload\x12\x0b\n\x03ids\x18\x01 \x03(\x0c\"\x7f\n\x1aLastFinalizedBlockResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12&\n\tblockInfo\x18\x02 \x01(\x0b\x32\x11.casper.BlockInfoH\x00\x42\t\n\x07message\"g\n\x13IsFinalizedResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x15\n\x0bisFinalized\x18\x02 \x01(\x08H\x00\x42\t\n\x07message\"\x95\x01\n DeployFinalizationStatusResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x36\n\x06status\x18\x02 \x01(\x0b\x32$.casper.DeployFinalizationStatusInfoH\x00\x42\t\n\x07message\"c\n\x12\x42ondStatusResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x12\n\x08isBonded\x18\x02 \x01(\x08H\x00\x42\t\n\x07message\"m\n\x0eStatusResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12 \n\x06status\x18\x02 \x01(\x0b\x32\x0e.casper.StatusH\x00\x42\t\n\x07message\"\x8d\x01\n\x16PendingDeploysResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x38\n\x07payload\x18\x02 \x01(\x0b\x32%.casper.PendingDeploysResponsePayloadH\x00\x42\t\n\x07message2\x99\x0c\n\rDeployService\x12@\n\x08\x64oDeploy\x12\x17.casper.DeployDataProto\x1a\x19.casper.v1.DeployResponse\"\x00\x12:\n\x08getBlock\x12\x12.casper.BlockQuery\x1a\x18.casper.v1.BlockResponse\"\x00\x12Q\n\x0cvisualizeDag\x12\x19.casper.VisualizeDagQuery\x1a\".casper.v1.VisualizeBlocksResponse\"\x00\x30\x01\x12V\n\x14machineVerifiableDag\x12\x1a.casper.MachineVerifyQuery\x1a .casper.v1.MachineVerifyResponse\"\x00\x12\x46\n\rshowMainChain\x12\x13.casper.BlocksQuery\x1a\x1c.casper.v1.BlockInfoResponse\"\x00\x30\x01\x12\x42\n\tgetBlocks\x12\x13.casper.BlocksQuery\x1a\x1c.casper.v1.BlockInfoResponse\"\x00\x30\x01\x12M\n\rgetDataAtName\x12\x1e.casper.DataAtNameByBlockQuery\x1a\x1a.casper.v1.RhoDataResponse\"\x00\x12g\n\x1blistenForContinuationAtName\x12\x1f.casper.ContinuationAtNameQuery\x1a%.casper.v1.ContinuationAtNameResponse\"\x00\x12\x46\n\nfindDeploy\x12\x17.casper.FindDeployQuery\x1a\x1d.casper.v1.FindDeployResponse\"\x00\x12_\n\x13previewPrivateNames\x12\x1f.casper.PrivateNamePreviewQuery\x1a%.casper.v1.PrivateNamePreviewResponse\"\x00\x12^\n\x12lastFinalizedBlock\x12\x1f.casper.LastFinalizedBlockQuery\x1a%.casper.v1.LastFinalizedBlockResponse\"\x00\x12I\n\x0bisFinalized\x12\x18.casper.IsFinalizedQuery\x1a\x1e.casper.v1.IsFinalizedResponse\"\x00\x12p\n\x18\x64\x65ployFinalizationStatus\x12%.casper.DeployFinalizationStatusQuery\x1a+.casper.v1.DeployFinalizationStatusResponse\"\x00\x12\x46\n\nbondStatus\x12\x17.casper.BondStatusQuery\x1a\x1d.casper.v1.BondStatusResponse\"\x00\x12[\n\x11\x65xploratoryDeploy\x12\x1e.casper.ExploratoryDeployQuery\x1a$.casper.v1.ExploratoryDeployResponse\"\x00\x12S\n\x12getBlocksByHeights\x12\x1b.casper.BlocksQueryByHeight\x1a\x1c.casper.v1.BlockInfoResponse\"\x00\x30\x01\x12\x45\n\x0egetEventByHash\x12\x13.casper.ReportQuery\x1a\x1c.casper.v1.EventInfoResponse\"\x00\x12=\n\x06status\x12\x16.google.protobuf.Empty\x1a\x19.casper.v1.StatusResponse\"\x00\x12U\n\x11getPendingDeploys\x12\x1b.casper.PendingDeploysQuery\x1a!.casper.v1.PendingDeploysResponse\"\x00\x42\x30\xe2?-\n%coop.rchain.casper.protocol.deploy.v1\x10\x01(\x01H\x00\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x15\x44\x65ployServiceV1.proto\x12\tcasper.v1\x1a\x13\x43\x61sperMessage.proto\x1a\x12ServiceError.proto\x1a\x19\x44\x65ployServiceCommon.proto\x1a\x15scalapb/scalapb.proto\x1a\x0eRhoTypes.proto\x1a\x1bgoogle/protobuf/empty.proto\"b\n\x0fPrunedStateInfo\x12\x19\n\x11target_block_hash\x18\x01 \x01(\x0c\x12\x1b\n\x13target_block_height\x18\x02 \x01(\x03\x12\x17\n\x0fretention_floor\x18\x03 \x01(\x03\"\xa6\x01\n\x11\x45ventInfoResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12(\n\x06result\x18\x02 \x01(\x0b\x32\x16.casper.BlockEventInfoH\x00\x12,\n\x06pruned\x18\x03 \x01(\x0b\x32\x1a.casper.v1.PrunedStateInfoH\x00\x42\t\n\x07message\"\xbf\x01\n\x19\x45xploratoryDeployResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12+\n\x06result\x18\x02 \x01(\x0b\x32\x19.casper.DataWithBlockInfoH\x00\x12,\n\x06pruned\x18\x04 \x01(\x0b\x32\x1a.casper.v1.PrunedStateInfoH\x00\x12\x0c\n\x04\x63ost\x18\x03 \x01(\x04\x42\t\n\x07message\"]\n\x0e\x44\x65ployResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x10\n\x06result\x18\x02 \x01(\tH\x00\x42\t\n\x07message\"r\n\rBlockResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12&\n\tblockInfo\x18\x02 \x01(\x0b\x32\x11.casper.BlockInfoH\x00\x42\t\n\x07message\"g\n\x17VisualizeBlocksResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x11\n\x07\x63ontent\x18\x02 \x01(\tH\x00\x42\t\n\x07message\"e\n\x15MachineVerifyResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x11\n\x07\x63ontent\x18\x02 \x01(\tH\x00\x42\t\n\x07message\"\xe1\x01\n\x11\x42lockInfoResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12+\n\tblockInfo\x18\x02 \x01(\x0b\x32\x16.casper.LightBlockInfoH\x00\x12,\n\x06pruned\x18\x03 \x01(\x0b\x32\x1a.casper.v1.BlockPrunedInfoH\x00\x12\x36\n\x0bunavailable\x18\x04 \x01(\x0b\x32\x1f.casper.v1.BlockUnavailableInfoH\x00\x42\t\n\x07message\"J\n\x0f\x42lockPrunedInfo\x12\x0c\n\x04hash\x18\x01 \x01(\x0c\x12\x14\n\x0c\x62lock_height\x18\x02 \x01(\x03\x12\x13\n\x0bprune_floor\x18\x03 \x01(\x03\"O\n\x14\x42lockUnavailableInfo\x12\x0c\n\x04hash\x18\x01 \x01(\x0c\x12\x14\n\x0c\x62lock_height\x18\x02 \x01(\x03\x12\x13\n\x0bprune_floor\x18\x03 \x01(\x03\"\xa8\x01\n\x0fRhoDataResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12,\n\x07payload\x18\x02 \x01(\x0b\x32\x19.casper.v1.RhoDataPayloadH\x00\x12,\n\x06pruned\x18\x03 \x01(\x0b\x32\x1a.casper.v1.PrunedStateInfoH\x00\x42\t\n\x07message\"Y\n\x0eRhoDataPayload\x12\x18\n\x03par\x18\x01 \x03(\x0b\x32\x0b.rhoapi.Par\x12-\n\x05\x62lock\x18\x02 \x01(\x0b\x32\x16.casper.LightBlockInfoB\x06\xe2?\x03\xf0\x01\x01\"\x90\x01\n\x1a\x43ontinuationAtNameResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x37\n\x07payload\x18\x02 \x01(\x0b\x32$.casper.v1.ContinuationAtNamePayloadH\x00\x42\t\n\x07message\"e\n\x19\x43ontinuationAtNamePayload\x12\x38\n\x0c\x62lockResults\x18\x01 \x03(\x0b\x32\".casper.ContinuationsWithBlockInfo\x12\x0e\n\x06length\x18\x02 \x01(\x05\"\xd5\x01\n\x12\x46indDeployResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12+\n\tblockInfo\x18\x02 \x01(\x0b\x32\x16.casper.LightBlockInfoH\x00\x12?\n\x11\x66inalizationState\x18\x03 \x01(\x0e\x32$.casper.DeployFinalizationStateProto\x12\x16\n\x0erejectionCount\x18\x04 \x01(\rB\t\n\x07message\"\x90\x01\n\x1aPrivateNamePreviewResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x37\n\x07payload\x18\x02 \x01(\x0b\x32$.casper.v1.PrivateNamePreviewPayloadH\x00\x42\t\n\x07message\"(\n\x19PrivateNamePreviewPayload\x12\x0b\n\x03ids\x18\x01 \x03(\x0c\"\x7f\n\x1aLastFinalizedBlockResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12&\n\tblockInfo\x18\x02 \x01(\x0b\x32\x11.casper.BlockInfoH\x00\x42\t\n\x07message\"g\n\x13IsFinalizedResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x15\n\x0bisFinalized\x18\x02 \x01(\x08H\x00\x42\t\n\x07message\"\x95\x01\n DeployFinalizationStatusResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x36\n\x06status\x18\x02 \x01(\x0b\x32$.casper.DeployFinalizationStatusInfoH\x00\x42\t\n\x07message\"c\n\x12\x42ondStatusResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x12\n\x08isBonded\x18\x02 \x01(\x08H\x00\x42\t\n\x07message\"m\n\x0eStatusResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12 \n\x06status\x18\x02 \x01(\x0b\x32\x0e.casper.StatusH\x00\x42\t\n\x07message\"\x8d\x01\n\x16PendingDeploysResponse\x12.\n\x05\x65rror\x18\x01 \x01(\x0b\x32\x1d.servicemodelapi.ServiceErrorH\x00\x12\x38\n\x07payload\x18\x02 \x01(\x0b\x32%.casper.PendingDeploysResponsePayloadH\x00\x42\t\n\x07message2\x99\x0c\n\rDeployService\x12@\n\x08\x64oDeploy\x12\x17.casper.DeployDataProto\x1a\x19.casper.v1.DeployResponse\"\x00\x12:\n\x08getBlock\x12\x12.casper.BlockQuery\x1a\x18.casper.v1.BlockResponse\"\x00\x12Q\n\x0cvisualizeDag\x12\x19.casper.VisualizeDagQuery\x1a\".casper.v1.VisualizeBlocksResponse\"\x00\x30\x01\x12V\n\x14machineVerifiableDag\x12\x1a.casper.MachineVerifyQuery\x1a .casper.v1.MachineVerifyResponse\"\x00\x12\x46\n\rshowMainChain\x12\x13.casper.BlocksQuery\x1a\x1c.casper.v1.BlockInfoResponse\"\x00\x30\x01\x12\x42\n\tgetBlocks\x12\x13.casper.BlocksQuery\x1a\x1c.casper.v1.BlockInfoResponse\"\x00\x30\x01\x12M\n\rgetDataAtName\x12\x1e.casper.DataAtNameByBlockQuery\x1a\x1a.casper.v1.RhoDataResponse\"\x00\x12g\n\x1blistenForContinuationAtName\x12\x1f.casper.ContinuationAtNameQuery\x1a%.casper.v1.ContinuationAtNameResponse\"\x00\x12\x46\n\nfindDeploy\x12\x17.casper.FindDeployQuery\x1a\x1d.casper.v1.FindDeployResponse\"\x00\x12_\n\x13previewPrivateNames\x12\x1f.casper.PrivateNamePreviewQuery\x1a%.casper.v1.PrivateNamePreviewResponse\"\x00\x12^\n\x12lastFinalizedBlock\x12\x1f.casper.LastFinalizedBlockQuery\x1a%.casper.v1.LastFinalizedBlockResponse\"\x00\x12I\n\x0bisFinalized\x12\x18.casper.IsFinalizedQuery\x1a\x1e.casper.v1.IsFinalizedResponse\"\x00\x12p\n\x18\x64\x65ployFinalizationStatus\x12%.casper.DeployFinalizationStatusQuery\x1a+.casper.v1.DeployFinalizationStatusResponse\"\x00\x12\x46\n\nbondStatus\x12\x17.casper.BondStatusQuery\x1a\x1d.casper.v1.BondStatusResponse\"\x00\x12[\n\x11\x65xploratoryDeploy\x12\x1e.casper.ExploratoryDeployQuery\x1a$.casper.v1.ExploratoryDeployResponse\"\x00\x12S\n\x12getBlocksByHeights\x12\x1b.casper.BlocksQueryByHeight\x1a\x1c.casper.v1.BlockInfoResponse\"\x00\x30\x01\x12\x45\n\x0egetEventByHash\x12\x13.casper.ReportQuery\x1a\x1c.casper.v1.EventInfoResponse\"\x00\x12=\n\x06status\x12\x16.google.protobuf.Empty\x1a\x19.casper.v1.StatusResponse\"\x00\x12U\n\x11getPendingDeploys\x12\x1b.casper.PendingDeploysQuery\x1a!.casper.v1.PendingDeploysResponse\"\x00\x42\x30\xe2?-\n%coop.rchain.casper.protocol.deploy.v1\x10\x01(\x01H\x00\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -40,50 +40,52 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._serialized_options = b'\342?-\n%coop.rchain.casper.protocol.deploy.v1\020\001(\001H\000'
   _globals['_RHODATAPAYLOAD'].fields_by_name['block']._loaded_options = None
   _globals['_RHODATAPAYLOAD'].fields_by_name['block']._serialized_options = b'\342?\003\360\001\001'
-  _globals['_EVENTINFORESPONSE']._serialized_start=172
-  _globals['_EVENTINFORESPONSE']._serialized_end=292
-  _globals['_EXPLORATORYDEPLOYRESPONSE']._serialized_start=295
-  _globals['_EXPLORATORYDEPLOYRESPONSE']._serialized_end=440
-  _globals['_DEPLOYRESPONSE']._serialized_start=442
-  _globals['_DEPLOYRESPONSE']._serialized_end=535
-  _globals['_BLOCKRESPONSE']._serialized_start=537
-  _globals['_BLOCKRESPONSE']._serialized_end=651
-  _globals['_VISUALIZEBLOCKSRESPONSE']._serialized_start=653
-  _globals['_VISUALIZEBLOCKSRESPONSE']._serialized_end=756
-  _globals['_MACHINEVERIFYRESPONSE']._serialized_start=758
-  _globals['_MACHINEVERIFYRESPONSE']._serialized_end=859
-  _globals['_BLOCKINFORESPONSE']._serialized_start=862
-  _globals['_BLOCKINFORESPONSE']._serialized_end=1087
-  _globals['_BLOCKPRUNEDINFO']._serialized_start=1089
-  _globals['_BLOCKPRUNEDINFO']._serialized_end=1163
-  _globals['_BLOCKUNAVAILABLEINFO']._serialized_start=1165
-  _globals['_BLOCKUNAVAILABLEINFO']._serialized_end=1244
-  _globals['_RHODATARESPONSE']._serialized_start=1246
-  _globals['_RHODATARESPONSE']._serialized_end=1368
-  _globals['_RHODATAPAYLOAD']._serialized_start=1370
-  _globals['_RHODATAPAYLOAD']._serialized_end=1459
-  _globals['_CONTINUATIONATNAMERESPONSE']._serialized_start=1462
-  _globals['_CONTINUATIONATNAMERESPONSE']._serialized_end=1606
-  _globals['_CONTINUATIONATNAMEPAYLOAD']._serialized_start=1608
-  _globals['_CONTINUATIONATNAMEPAYLOAD']._serialized_end=1709
-  _globals['_FINDDEPLOYRESPONSE']._serialized_start=1712
-  _globals['_FINDDEPLOYRESPONSE']._serialized_end=1925
-  _globals['_PRIVATENAMEPREVIEWRESPONSE']._serialized_start=1928
-  _globals['_PRIVATENAMEPREVIEWRESPONSE']._serialized_end=2072
-  _globals['_PRIVATENAMEPREVIEWPAYLOAD']._serialized_start=2074
-  _globals['_PRIVATENAMEPREVIEWPAYLOAD']._serialized_end=2114
-  _globals['_LASTFINALIZEDBLOCKRESPONSE']._serialized_start=2116
-  _globals['_LASTFINALIZEDBLOCKRESPONSE']._serialized_end=2243
-  _globals['_ISFINALIZEDRESPONSE']._serialized_start=2245
-  _globals['_ISFINALIZEDRESPONSE']._serialized_end=2348
-  _globals['_DEPLOYFINALIZATIONSTATUSRESPONSE']._serialized_start=2351
-  _globals['_DEPLOYFINALIZATIONSTATUSRESPONSE']._serialized_end=2500
-  _globals['_BONDSTATUSRESPONSE']._serialized_start=2502
-  _globals['_BONDSTATUSRESPONSE']._serialized_end=2601
-  _globals['_STATUSRESPONSE']._serialized_start=2603
-  _globals['_STATUSRESPONSE']._serialized_end=2712
-  _globals['_PENDINGDEPLOYSRESPONSE']._serialized_start=2715
-  _globals['_PENDINGDEPLOYSRESPONSE']._serialized_end=2856
-  _globals['_DEPLOYSERVICE']._serialized_start=2859
-  _globals['_DEPLOYSERVICE']._serialized_end=4420
+  _globals['_PRUNEDSTATEINFO']._serialized_start=172
+  _globals['_PRUNEDSTATEINFO']._serialized_end=270
+  _globals['_EVENTINFORESPONSE']._serialized_start=273
+  _globals['_EVENTINFORESPONSE']._serialized_end=439
+  _globals['_EXPLORATORYDEPLOYRESPONSE']._serialized_start=442
+  _globals['_EXPLORATORYDEPLOYRESPONSE']._serialized_end=633
+  _globals['_DEPLOYRESPONSE']._serialized_start=635
+  _globals['_DEPLOYRESPONSE']._serialized_end=728
+  _globals['_BLOCKRESPONSE']._serialized_start=730
+  _globals['_BLOCKRESPONSE']._serialized_end=844
+  _globals['_VISUALIZEBLOCKSRESPONSE']._serialized_start=846
+  _globals['_VISUALIZEBLOCKSRESPONSE']._serialized_end=949
+  _globals['_MACHINEVERIFYRESPONSE']._serialized_start=951
+  _globals['_MACHINEVERIFYRESPONSE']._serialized_end=1052
+  _globals['_BLOCKINFORESPONSE']._serialized_start=1055
+  _globals['_BLOCKINFORESPONSE']._serialized_end=1280
+  _globals['_BLOCKPRUNEDINFO']._serialized_start=1282
+  _globals['_BLOCKPRUNEDINFO']._serialized_end=1356
+  _globals['_BLOCKUNAVAILABLEINFO']._serialized_start=1358
+  _globals['_BLOCKUNAVAILABLEINFO']._serialized_end=1437
+  _globals['_RHODATARESPONSE']._serialized_start=1440
+  _globals['_RHODATARESPONSE']._serialized_end=1608
+  _globals['_RHODATAPAYLOAD']._serialized_start=1610
+  _globals['_RHODATAPAYLOAD']._serialized_end=1699
+  _globals['_CONTINUATIONATNAMERESPONSE']._serialized_start=1702
+  _globals['_CONTINUATIONATNAMERESPONSE']._serialized_end=1846
+  _globals['_CONTINUATIONATNAMEPAYLOAD']._serialized_start=1848
+  _globals['_CONTINUATIONATNAMEPAYLOAD']._serialized_end=1949
+  _globals['_FINDDEPLOYRESPONSE']._serialized_start=1952
+  _globals['_FINDDEPLOYRESPONSE']._serialized_end=2165
+  _globals['_PRIVATENAMEPREVIEWRESPONSE']._serialized_start=2168
+  _globals['_PRIVATENAMEPREVIEWRESPONSE']._serialized_end=2312
+  _globals['_PRIVATENAMEPREVIEWPAYLOAD']._serialized_start=2314
+  _globals['_PRIVATENAMEPREVIEWPAYLOAD']._serialized_end=2354
+  _globals['_LASTFINALIZEDBLOCKRESPONSE']._serialized_start=2356
+  _globals['_LASTFINALIZEDBLOCKRESPONSE']._serialized_end=2483
+  _globals['_ISFINALIZEDRESPONSE']._serialized_start=2485
+  _globals['_ISFINALIZEDRESPONSE']._serialized_end=2588
+  _globals['_DEPLOYFINALIZATIONSTATUSRESPONSE']._serialized_start=2591
+  _globals['_DEPLOYFINALIZATIONSTATUSRESPONSE']._serialized_end=2740
+  _globals['_BONDSTATUSRESPONSE']._serialized_start=2742
+  _globals['_BONDSTATUSRESPONSE']._serialized_end=2841
+  _globals['_STATUSRESPONSE']._serialized_start=2843
+  _globals['_STATUSRESPONSE']._serialized_end=2952
+  _globals['_PENDINGDEPLOYSRESPONSE']._serialized_start=2955
+  _globals['_PENDINGDEPLOYSRESPONSE']._serialized_end=3096
+  _globals['_DEPLOYSERVICE']._serialized_start=3099
+  _globals['_DEPLOYSERVICE']._serialized_end=4660
 # @@protoc_insertion_point(module_scope)
