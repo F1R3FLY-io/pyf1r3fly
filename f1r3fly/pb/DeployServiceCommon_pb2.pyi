@@ -34,6 +34,8 @@ class _DeployFinalizationStateProtoEnumTypeWrapper(_enum_type_wrapper._EnumTypeW
     DEPLOY_STATE_FAILED: _DeployFinalizationStateProto.ValueType  # 2
     DEPLOY_STATE_PENDING: _DeployFinalizationStateProto.ValueType  # 3
     DEPLOY_STATE_EXPIRED: _DeployFinalizationStateProto.ValueType  # 4
+    DEPLOY_STATE_REJECTED: _DeployFinalizationStateProto.ValueType  # 5
+    """A deploy queue's node refused the deploy outright. A node never answers it."""
 
 class DeployFinalizationStateProto(_DeployFinalizationStateProto, metaclass=_DeployFinalizationStateProtoEnumTypeWrapper): ...
 
@@ -42,7 +44,28 @@ DEPLOY_STATE_FINALIZED: DeployFinalizationStateProto.ValueType  # 1
 DEPLOY_STATE_FAILED: DeployFinalizationStateProto.ValueType  # 2
 DEPLOY_STATE_PENDING: DeployFinalizationStateProto.ValueType  # 3
 DEPLOY_STATE_EXPIRED: DeployFinalizationStateProto.ValueType  # 4
+DEPLOY_STATE_REJECTED: DeployFinalizationStateProto.ValueType  # 5
+"""A deploy queue's node refused the deploy outright. A node never answers it."""
 Global___DeployFinalizationStateProto: _TypeAlias = DeployFinalizationStateProto  # noqa: Y015
+
+class _ReportPhase:
+    ValueType = _typing.NewType("ValueType", _builtins.int)
+    V: _TypeAlias = ValueType  # noqa: Y015
+
+class _ReportPhaseEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_ReportPhase.ValueType], _builtins.type):
+    DESCRIPTOR: _descriptor.EnumDescriptor
+    REPORT_PHASE_UNSPECIFIED: _ReportPhase.ValueType  # 0
+    REPORT_PHASE_PRECHARGE: _ReportPhase.ValueType  # 1
+    REPORT_PHASE_USER: _ReportPhase.ValueType  # 2
+    REPORT_PHASE_REFUND: _ReportPhase.ValueType  # 3
+
+class ReportPhase(_ReportPhase, metaclass=_ReportPhaseEnumTypeWrapper): ...
+
+REPORT_PHASE_UNSPECIFIED: ReportPhase.ValueType  # 0
+REPORT_PHASE_PRECHARGE: ReportPhase.ValueType  # 1
+REPORT_PHASE_USER: ReportPhase.ValueType  # 2
+REPORT_PHASE_REFUND: ReportPhase.ValueType  # 3
+Global___ReportPhase: _TypeAlias = ReportPhase  # noqa: Y015
 
 @_typing.final
 class FindDeployQuery(_message.Message):
@@ -117,15 +140,24 @@ class BlocksQueryByHeight(_message.Message):
 
     STARTBLOCKNUMBER_FIELD_NUMBER: _builtins.int
     ENDBLOCKNUMBER_FIELD_NUMBER: _builtins.int
+    INCLUDE_MISSING_FIELD_NUMBER: _builtins.int
     startBlockNumber: _builtins.int
     endBlockNumber: _builtins.int
+    include_missing: _builtins.bool
+    """Opt into the pruned / unavailable metadata introduced by #1087.
+    proto3 default is false, so existing clients see only `blockInfo`
+    stream items as before. Clients that set it true also receive
+    `pruned` and `unavailable` items for hashes topo_sort named at a
+    walked height whose bodies this node no longer holds.
+    """
     def __init__(
         self,
         *,
         startBlockNumber: _builtins.int = ...,
         endBlockNumber: _builtins.int = ...,
+        include_missing: _builtins.bool = ...,
     ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["endBlockNumber", b"endBlockNumber", "startBlockNumber", b"startBlockNumber"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["endBlockNumber", b"endBlockNumber", "include_missing", b"include_missing", "startBlockNumber", b"startBlockNumber"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___BlocksQueryByHeight: _TypeAlias = BlocksQueryByHeight  # noqa: Y015
@@ -294,14 +326,30 @@ class DeployFinalizationStatusQuery(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     DEPLOYSIG_FIELD_NUMBER: _builtins.int
+    DEPLOY_FIELD_NUMBER: _builtins.int
     deploySig: _builtins.bytes
+    @_builtins.property
+    def deploy(self) -> _CasperMessage_pb2.DeployDataProto:
+        """The saved signed deploy, for reconciling a sig the lifecycle register has
+        never observed (#1103). When set, `deploySig` must equal `deploy.sig` and
+        the deploy's signature is verified before any verdict: a never-observed
+        sig is then judged against the floor of the adopted last finalized block
+        instead of answering Pending unconditionally. Absent on pure sig lookups.
+        """
+
     def __init__(
         self,
         *,
         deploySig: _builtins.bytes = ...,
+        deploy: _CasperMessage_pb2.DeployDataProto | None = ...,
     ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["deploySig", b"deploySig"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_deploy", b"_deploy", "deploy", b"deploy"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_deploy", b"_deploy", "deploy", b"deploy", "deploySig", b"deploySig"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__deploy: _TypeAlias = _typing.Literal["deploy"]  # noqa: Y015
+    _WhichOneofArgType__deploy: _TypeAlias = _typing.Literal["_deploy", b"_deploy"]  # noqa: Y015
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__deploy) -> _WhichOneofReturnType__deploy | None: ...
 
 Global___DeployFinalizationStatusQuery: _TypeAlias = DeployFinalizationStatusQuery  # noqa: Y015
 
@@ -312,25 +360,45 @@ class DeployFinalizationStatusInfo(_message.Message):
     STATE_FIELD_NUMBER: _builtins.int
     REJECTIONCOUNT_FIELD_NUMBER: _builtins.int
     LATESTBLOCKHASH_FIELD_NUMBER: _builtins.int
+    BASISBLOCKHASH_FIELD_NUMBER: _builtins.int
+    BASISBLOCKHEIGHT_FIELD_NUMBER: _builtins.int
     state: Global___DeployFinalizationStateProto.ValueType
     rejectionCount: _builtins.int
     latestBlockHash: _builtins.bytes
     """Present when the sig has been included in at least one block.
     Absent (no field set) when the deploy is unknown to this node.
     """
+    basisBlockHash: _builtins.bytes
+    """The verdict basis a reconciled never-observed verdict (#1103) was judged
+    against: the floor of the adopted last finalized block. Absent on pure
+    register lookups and when this node could not resolve a floor. Fields 6+
+    stay free for the truncation-reporting follow-up (#424).
+    """
+    basisBlockHeight: _builtins.int
     def __init__(
         self,
         *,
         state: Global___DeployFinalizationStateProto.ValueType = ...,
         rejectionCount: _builtins.int = ...,
         latestBlockHash: _builtins.bytes | None = ...,
+        basisBlockHash: _builtins.bytes | None = ...,
+        basisBlockHeight: _builtins.int | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["_latestBlockHash", b"_latestBlockHash", "latestBlockHash", b"latestBlockHash"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_basisBlockHash", b"_basisBlockHash", "_basisBlockHeight", b"_basisBlockHeight", "_latestBlockHash", b"_latestBlockHash", "basisBlockHash", b"basisBlockHash", "basisBlockHeight", b"basisBlockHeight", "latestBlockHash", b"latestBlockHash"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["_latestBlockHash", b"_latestBlockHash", "latestBlockHash", b"latestBlockHash", "rejectionCount", b"rejectionCount", "state", b"state"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_basisBlockHash", b"_basisBlockHash", "_basisBlockHeight", b"_basisBlockHeight", "_latestBlockHash", b"_latestBlockHash", "basisBlockHash", b"basisBlockHash", "basisBlockHeight", b"basisBlockHeight", "latestBlockHash", b"latestBlockHash", "rejectionCount", b"rejectionCount", "state", b"state"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__basisBlockHash: _TypeAlias = _typing.Literal["basisBlockHash"]  # noqa: Y015
+    _WhichOneofArgType__basisBlockHash: _TypeAlias = _typing.Literal["_basisBlockHash", b"_basisBlockHash"]  # noqa: Y015
+    _WhichOneofReturnType__basisBlockHeight: _TypeAlias = _typing.Literal["basisBlockHeight"]  # noqa: Y015
+    _WhichOneofArgType__basisBlockHeight: _TypeAlias = _typing.Literal["_basisBlockHeight", b"_basisBlockHeight"]  # noqa: Y015
     _WhichOneofReturnType__latestBlockHash: _TypeAlias = _typing.Literal["latestBlockHash"]  # noqa: Y015
     _WhichOneofArgType__latestBlockHash: _TypeAlias = _typing.Literal["_latestBlockHash", b"_latestBlockHash"]  # noqa: Y015
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__basisBlockHash) -> _WhichOneofReturnType__basisBlockHash | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__basisBlockHeight) -> _WhichOneofReturnType__basisBlockHeight | None: ...
+    @_typing.overload
     def WhichOneof(self, oneof_group: _WhichOneofArgType__latestBlockHash) -> _WhichOneofReturnType__latestBlockHash | None: ...
 
 Global___DeployFinalizationStatusInfo: _TypeAlias = DeployFinalizationStatusInfo  # noqa: Y015
@@ -412,6 +480,39 @@ class JustificationInfo(_message.Message):
 Global___JustificationInfo: _TypeAlias = JustificationInfo  # noqa: Y015
 
 @_typing.final
+class TransferInfo(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    FROMADDR_FIELD_NUMBER: _builtins.int
+    TOADDR_FIELD_NUMBER: _builtins.int
+    SUCCESS_FIELD_NUMBER: _builtins.int
+    FAILREASON_FIELD_NUMBER: _builtins.int
+    AMOUNTRAW_FIELD_NUMBER: _builtins.int
+    fromAddr: _builtins.str
+    """Sender address"""
+    toAddr: _builtins.str
+    """Recipient address"""
+    success: _builtins.bool
+    """Whether the transfer succeeded"""
+    failReason: _builtins.str
+    """Error message if success is false, empty otherwise"""
+    amountRaw: _builtins.str
+    """Exact amount in dust (smallest unit) as a canonical decimal string"""
+    def __init__(
+        self,
+        *,
+        fromAddr: _builtins.str = ...,
+        toAddr: _builtins.str = ...,
+        success: _builtins.bool = ...,
+        failReason: _builtins.str = ...,
+        amountRaw: _builtins.str = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["amountRaw", b"amountRaw", "failReason", b"failReason", "fromAddr", b"fromAddr", "success", b"success", "toAddr", b"toAddr"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___TransferInfo: _TypeAlias = TransferInfo  # noqa: Y015
+
+@_typing.final
 class DeployInfo(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -426,6 +527,9 @@ class DeployInfo(_message.Message):
     COST_FIELD_NUMBER: _builtins.int
     ERRORED_FIELD_NUMBER: _builtins.int
     SYSTEMDEPLOYERROR_FIELD_NUMBER: _builtins.int
+    TRANSFERS_FIELD_NUMBER: _builtins.int
+    TRANSFERSAVAILABLE_FIELD_NUMBER: _builtins.int
+    PARAMETERS_FIELD_NUMBER: _builtins.int
     deployer: _builtins.str
     term: _builtins.str
     timestamp: _builtins.int
@@ -437,6 +541,12 @@ class DeployInfo(_message.Message):
     cost: _builtins.int
     errored: _builtins.bool
     systemDeployError: _builtins.str
+    transfersAvailable: _builtins.bool
+    """true when transfers were extracted (readonly), false on validators"""
+    @_builtins.property
+    def transfers(self) -> _containers.RepeatedCompositeFieldContainer[Global___TransferInfo]: ...
+    @_builtins.property
+    def parameters(self) -> _containers.RepeatedCompositeFieldContainer[_CasperMessage_pb2.DeployParameter]: ...
     def __init__(
         self,
         *,
@@ -451,11 +561,83 @@ class DeployInfo(_message.Message):
         cost: _builtins.int = ...,
         errored: _builtins.bool = ...,
         systemDeployError: _builtins.str = ...,
+        transfers: _abc.Iterable[Global___TransferInfo] | None = ...,
+        transfersAvailable: _builtins.bool = ...,
+        parameters: _abc.Iterable[_CasperMessage_pb2.DeployParameter] | None = ...,
     ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["cost", b"cost", "deployer", b"deployer", "errored", b"errored", "phloLimit", b"phloLimit", "phloPrice", b"phloPrice", "sig", b"sig", "sigAlgorithm", b"sigAlgorithm", "systemDeployError", b"systemDeployError", "term", b"term", "timestamp", b"timestamp", "validAfterBlockNumber", b"validAfterBlockNumber"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["cost", b"cost", "deployer", b"deployer", "errored", b"errored", "parameters", b"parameters", "phloLimit", b"phloLimit", "phloPrice", b"phloPrice", "sig", b"sig", "sigAlgorithm", b"sigAlgorithm", "systemDeployError", b"systemDeployError", "term", b"term", "timestamp", b"timestamp", "transfers", b"transfers", "transfersAvailable", b"transfersAvailable", "validAfterBlockNumber", b"validAfterBlockNumber"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___DeployInfo: _TypeAlias = DeployInfo  # noqa: Y015
+
+@_typing.final
+class PendingDeploysQuery(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    DEPLOYERPUBKEY_FIELD_NUMBER: _builtins.int
+    deployerPubkey: _builtins.bytes
+    """Empty bytes = return all pending deploys regardless of deployer.
+    Non-empty = return only deploys signed by this public key.
+    """
+    def __init__(
+        self,
+        *,
+        deployerPubkey: _builtins.bytes = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["deployerPubkey", b"deployerPubkey"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___PendingDeploysQuery: _TypeAlias = PendingDeploysQuery  # noqa: Y015
+
+@_typing.final
+class PendingDeployInfo(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    DEPLOY_FIELD_NUMBER: _builtins.int
+    ISREJECTED_FIELD_NUMBER: _builtins.int
+    isRejected: _builtins.bool
+    """true  = from rejected_deploy_buffer (recovering after merge conflict)
+    false = from deploy_storage (fresh, not yet proposed)
+    """
+    @_builtins.property
+    def deploy(self) -> _CasperMessage_pb2.DeployDataProto: ...
+    def __init__(
+        self,
+        *,
+        deploy: _CasperMessage_pb2.DeployDataProto | None = ...,
+        isRejected: _builtins.bool = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["deploy", b"deploy"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["deploy", b"deploy", "isRejected", b"isRejected"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___PendingDeployInfo: _TypeAlias = PendingDeployInfo  # noqa: Y015
+
+@_typing.final
+class PendingDeploysResponsePayload(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    DEPLOYS_FIELD_NUMBER: _builtins.int
+    TOTALAVAILABLE_FIELD_NUMBER: _builtins.int
+    totalAvailable: _builtins.int
+    """Total count of pending deploys that matched the query before cap
+    truncation was applied. Compare with `deploys.size()` to detect
+    truncation: when `deploys.size() < totalAvailable`, more pending
+    deploys exist than were returned.
+    """
+    @_builtins.property
+    def deploys(self) -> _containers.RepeatedCompositeFieldContainer[Global___PendingDeployInfo]: ...
+    def __init__(
+        self,
+        *,
+        deploys: _abc.Iterable[Global___PendingDeployInfo] | None = ...,
+        totalAvailable: _builtins.int = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["deploys", b"deploys", "totalAvailable", b"totalAvailable"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___PendingDeploysResponsePayload: _TypeAlias = PendingDeploysResponsePayload  # noqa: Y015
 
 @_typing.final
 class LightBlockInfo(_message.Message):
@@ -764,14 +946,17 @@ class SingleReport(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     EVENTS_FIELD_NUMBER: _builtins.int
+    PHASE_FIELD_NUMBER: _builtins.int
+    phase: Global___ReportPhase.ValueType
     @_builtins.property
     def events(self) -> _containers.RepeatedCompositeFieldContainer[Global___ReportProto]: ...
     def __init__(
         self,
         *,
         events: _abc.Iterable[Global___ReportProto] | None = ...,
+        phase: Global___ReportPhase.ValueType = ...,
     ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["events", b"events"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["events", b"events", "phase", b"phase"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___SingleReport: _TypeAlias = SingleReport  # noqa: Y015
@@ -910,7 +1095,13 @@ class Status(_message.Message):
     ISREADY_FIELD_NUMBER: _builtins.int
     CURRENTEPOCH_FIELD_NUMBER: _builtins.int
     EPOCHLENGTH_FIELD_NUMBER: _builtins.int
+    LATESTBLOCKNUMBER_FIELD_NUMBER: _builtins.int
+    DEPLOYLIFESPAN_FIELD_NUMBER: _builtins.int
+    MAXUSERDEPLOYSPERBLOCK_FIELD_NUMBER: _builtins.int
+    MAXPARENTDEPTH_FIELD_NUMBER: _builtins.int
     MAXPHLOLIMIT_FIELD_NUMBER: _builtins.int
+    CASPERPROTOCOLVERSION_FIELD_NUMBER: _builtins.int
+    ACCOUNTINGAUTHORITYVERSION_FIELD_NUMBER: _builtins.int
     address: _builtins.str
     networkId: _builtins.str
     shardId: _builtins.str
@@ -918,6 +1109,9 @@ class Status(_message.Message):
     nodes: _builtins.int
     minPhloPrice: _builtins.str
     nativeTokenName: _builtins.str
+    """Native token metadata baked into genesis state. Queryable on-chain via
+    the TokenMetadata contract at `rho:system:tokenMetadata`.
+    """
     nativeTokenSymbol: _builtins.str
     nativeTokenDecimals: _builtins.int
     lastFinalizedBlockNumber: _builtins.int
@@ -926,11 +1120,25 @@ class Status(_message.Message):
     isReady: _builtins.bool
     currentEpoch: _builtins.int
     epochLength: _builtins.int
+    latestBlockNumber: _builtins.int
+    """Deploy pacing values; absent until casper is up. latestBlockNumber is the
+    number of the next block: the highest block number in the DAG plus one.
+    """
+    deployLifespan: _builtins.int
+    maxUserDeploysPerBlock: _builtins.int
+    maxParentDepth: _builtins.int
     maxPhloLimit: _builtins.int
+    casperProtocolVersion: _builtins.int
+    """Casper protocol version of the shard; absent until casper is up. The
+    accounting authority version is independent of it.
+    """
+    accountingAuthorityVersion: _builtins.int
     @_builtins.property
     def version(self) -> Global___VersionInfo: ...
     @_builtins.property
-    def peerList(self) -> _containers.RepeatedCompositeFieldContainer[Global___PeerInfo]: ...
+    def peerList(self) -> _containers.RepeatedCompositeFieldContainer[Global___PeerInfo]:
+        """Detailed peer list"""
+
     def __init__(
         self,
         *,
@@ -951,12 +1159,42 @@ class Status(_message.Message):
         isReady: _builtins.bool = ...,
         currentEpoch: _builtins.int = ...,
         epochLength: _builtins.int = ...,
+        latestBlockNumber: _builtins.int | None = ...,
+        deployLifespan: _builtins.int | None = ...,
+        maxUserDeploysPerBlock: _builtins.int | None = ...,
+        maxParentDepth: _builtins.int | None = ...,
         maxPhloLimit: _builtins.int | None = ...,
+        casperProtocolVersion: _builtins.int | None = ...,
+        accountingAuthorityVersion: _builtins.int = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["maxPhloLimit", b"maxPhloLimit", "version", b"version"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_casperProtocolVersion", b"_casperProtocolVersion", "_deployLifespan", b"_deployLifespan", "_latestBlockNumber", b"_latestBlockNumber", "_maxParentDepth", b"_maxParentDepth", "_maxPhloLimit", b"_maxPhloLimit", "_maxUserDeploysPerBlock", b"_maxUserDeploysPerBlock", "casperProtocolVersion", b"casperProtocolVersion", "deployLifespan", b"deployLifespan", "latestBlockNumber", b"latestBlockNumber", "maxParentDepth", b"maxParentDepth", "maxPhloLimit", b"maxPhloLimit", "maxUserDeploysPerBlock", b"maxUserDeploysPerBlock", "version", b"version"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["address", b"address", "currentEpoch", b"currentEpoch", "epochLength", b"epochLength", "isReadOnly", b"isReadOnly", "isReady", b"isReady", "isValidator", b"isValidator", "lastFinalizedBlockNumber", b"lastFinalizedBlockNumber", "maxPhloLimit", b"maxPhloLimit", "minPhloPrice", b"minPhloPrice", "nativeTokenDecimals", b"nativeTokenDecimals", "nativeTokenName", b"nativeTokenName", "nativeTokenSymbol", b"nativeTokenSymbol", "networkId", b"networkId", "nodes", b"nodes", "peerList", b"peerList", "peers", b"peers", "shardId", b"shardId", "version", b"version"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_casperProtocolVersion", b"_casperProtocolVersion", "_deployLifespan", b"_deployLifespan", "_latestBlockNumber", b"_latestBlockNumber", "_maxParentDepth", b"_maxParentDepth", "_maxPhloLimit", b"_maxPhloLimit", "_maxUserDeploysPerBlock", b"_maxUserDeploysPerBlock", "accountingAuthorityVersion", b"accountingAuthorityVersion", "address", b"address", "casperProtocolVersion", b"casperProtocolVersion", "currentEpoch", b"currentEpoch", "deployLifespan", b"deployLifespan", "epochLength", b"epochLength", "isReadOnly", b"isReadOnly", "isReady", b"isReady", "isValidator", b"isValidator", "lastFinalizedBlockNumber", b"lastFinalizedBlockNumber", "latestBlockNumber", b"latestBlockNumber", "maxParentDepth", b"maxParentDepth", "maxPhloLimit", b"maxPhloLimit", "maxUserDeploysPerBlock", b"maxUserDeploysPerBlock", "minPhloPrice", b"minPhloPrice", "nativeTokenDecimals", b"nativeTokenDecimals", "nativeTokenName", b"nativeTokenName", "nativeTokenSymbol", b"nativeTokenSymbol", "networkId", b"networkId", "nodes", b"nodes", "peerList", b"peerList", "peers", b"peers", "shardId", b"shardId", "version", b"version"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__casperProtocolVersion: _TypeAlias = _typing.Literal["casperProtocolVersion"]  # noqa: Y015
+    _WhichOneofArgType__casperProtocolVersion: _TypeAlias = _typing.Literal["_casperProtocolVersion", b"_casperProtocolVersion"]  # noqa: Y015
+    _WhichOneofReturnType__deployLifespan: _TypeAlias = _typing.Literal["deployLifespan"]  # noqa: Y015
+    _WhichOneofArgType__deployLifespan: _TypeAlias = _typing.Literal["_deployLifespan", b"_deployLifespan"]  # noqa: Y015
+    _WhichOneofReturnType__latestBlockNumber: _TypeAlias = _typing.Literal["latestBlockNumber"]  # noqa: Y015
+    _WhichOneofArgType__latestBlockNumber: _TypeAlias = _typing.Literal["_latestBlockNumber", b"_latestBlockNumber"]  # noqa: Y015
+    _WhichOneofReturnType__maxParentDepth: _TypeAlias = _typing.Literal["maxParentDepth"]  # noqa: Y015
+    _WhichOneofArgType__maxParentDepth: _TypeAlias = _typing.Literal["_maxParentDepth", b"_maxParentDepth"]  # noqa: Y015
+    _WhichOneofReturnType__maxPhloLimit: _TypeAlias = _typing.Literal["maxPhloLimit"]  # noqa: Y015
+    _WhichOneofArgType__maxPhloLimit: _TypeAlias = _typing.Literal["_maxPhloLimit", b"_maxPhloLimit"]  # noqa: Y015
+    _WhichOneofReturnType__maxUserDeploysPerBlock: _TypeAlias = _typing.Literal["maxUserDeploysPerBlock"]  # noqa: Y015
+    _WhichOneofArgType__maxUserDeploysPerBlock: _TypeAlias = _typing.Literal["_maxUserDeploysPerBlock", b"_maxUserDeploysPerBlock"]  # noqa: Y015
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__casperProtocolVersion) -> _WhichOneofReturnType__casperProtocolVersion | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__deployLifespan) -> _WhichOneofReturnType__deployLifespan | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__latestBlockNumber) -> _WhichOneofReturnType__latestBlockNumber | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__maxParentDepth) -> _WhichOneofReturnType__maxParentDepth | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__maxPhloLimit) -> _WhichOneofReturnType__maxPhloLimit | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__maxUserDeploysPerBlock) -> _WhichOneofReturnType__maxUserDeploysPerBlock | None: ...
 
 Global___Status: _TypeAlias = Status  # noqa: Y015
 

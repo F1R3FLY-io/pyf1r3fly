@@ -24,26 +24,78 @@ else:
 DESCRIPTOR: _descriptor.FileDescriptor
 
 @_typing.final
+class PrunedStateInfo(_message.Message):
+    """Issue #1157: an rspace-state reader's structured "pruned below height N"
+    answer, mirroring `BlockPrunedInfo` for block bodies. The TARGET is a
+    block whose POST-STATE (or pre-state, for exploratory reads that use the
+    pre-state view) the reader was asked to walk; the walk could not proceed
+    because the retention sweep has deleted the trie subtree.
+
+    Clients that see `pruned` on a response know retry on this node will not
+    succeed — the state is gone, not transiently unavailable. Consult an
+    archive node with a deeper retention window.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    TARGET_BLOCK_HASH_FIELD_NUMBER: _builtins.int
+    TARGET_BLOCK_HEIGHT_FIELD_NUMBER: _builtins.int
+    RETENTION_FLOOR_FIELD_NUMBER: _builtins.int
+    target_block_hash: _builtins.bytes
+    """Hash of the block whose state the reader was asked for. Known from the
+    DAG metadata index, which is not swept.
+    """
+    target_block_height: _builtins.int
+    """Height of that block when it was retained."""
+    retention_floor: _builtins.int
+    """The responder's current rspace-history retention floor. The target's
+    height is STRICTLY LESS than this value (the GC retains blocks at the
+    floor itself: `compute_gc_retention_roots` walks `height ≥ floor`).
+    Derived from `CasperShardConf::state_retention_floor(LFB_height)` —
+    the same formula the sweeper uses.
+    """
+    def __init__(
+        self,
+        *,
+        target_block_hash: _builtins.bytes = ...,
+        target_block_height: _builtins.int = ...,
+        retention_floor: _builtins.int = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["retention_floor", b"retention_floor", "target_block_hash", b"target_block_hash", "target_block_height", b"target_block_height"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___PrunedStateInfo: _TypeAlias = PrunedStateInfo  # noqa: Y015
+
+@_typing.final
 class EventInfoResponse(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     ERROR_FIELD_NUMBER: _builtins.int
     RESULT_FIELD_NUMBER: _builtins.int
+    PRUNED_FIELD_NUMBER: _builtins.int
     @_builtins.property
     def error(self) -> _ServiceError_pb2.ServiceError: ...
     @_builtins.property
     def result(self) -> _DeployServiceCommon_pb2.BlockEventInfo: ...
+    @_builtins.property
+    def pruned(self) -> Global___PrunedStateInfo:
+        """Issue #1157: the block whose events were requested is within the DAG
+        but its state is below the retention window, so replay cannot
+        produce an event log.
+        """
+
     def __init__(
         self,
         *,
         error: _ServiceError_pb2.ServiceError | None = ...,
         result: _DeployServiceCommon_pb2.BlockEventInfo | None = ...,
+        pruned: Global___PrunedStateInfo | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "result", b"result"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "pruned", b"pruned", "result", b"result"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "result", b"result"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "pruned", b"pruned", "result", b"result"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "result"]  # noqa: Y015
+    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "result", "pruned"]  # noqa: Y015
     _WhichOneofArgType_message: _TypeAlias = _typing.Literal["message", b"message"]  # noqa: Y015
     def WhichOneof(self, oneof_group: _WhichOneofArgType_message) -> _WhichOneofReturnType_message | None: ...
 
@@ -55,21 +107,32 @@ class ExploratoryDeployResponse(_message.Message):
 
     ERROR_FIELD_NUMBER: _builtins.int
     RESULT_FIELD_NUMBER: _builtins.int
+    PRUNED_FIELD_NUMBER: _builtins.int
+    COST_FIELD_NUMBER: _builtins.int
+    cost: _builtins.int
     @_builtins.property
     def error(self) -> _ServiceError_pb2.ServiceError: ...
     @_builtins.property
     def result(self) -> _DeployServiceCommon_pb2.DataWithBlockInfo: ...
+    @_builtins.property
+    def pruned(self) -> Global___PrunedStateInfo:
+        """Issue #1157: the target block's state has been swept past the
+        retention floor, so the deploy cannot be executed against it.
+        """
+
     def __init__(
         self,
         *,
         error: _ServiceError_pb2.ServiceError | None = ...,
         result: _DeployServiceCommon_pb2.DataWithBlockInfo | None = ...,
+        pruned: Global___PrunedStateInfo | None = ...,
+        cost: _builtins.int = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "result", b"result"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "pruned", b"pruned", "result", b"result"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "result", b"result"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["cost", b"cost", "error", b"error", "message", b"message", "pruned", b"pruned", "result", b"result"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "result"]  # noqa: Y015
+    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "result", "pruned"]  # noqa: Y015
     _WhichOneofArgType_message: _TypeAlias = _typing.Literal["message", b"message"]  # noqa: Y015
     def WhichOneof(self, oneof_group: _WhichOneofArgType_message) -> _WhichOneofReturnType_message | None: ...
 
@@ -186,31 +249,111 @@ Global___MachineVerifyResponse: _TypeAlias = MachineVerifyResponse  # noqa: Y015
 
 @_typing.final
 class BlockInfoResponse(_message.Message):
-    """showMainChain & getBlocks"""
+    """showMainChain, getBlocks, getBlocksByHeights"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
     ERROR_FIELD_NUMBER: _builtins.int
     BLOCKINFO_FIELD_NUMBER: _builtins.int
+    PRUNED_FIELD_NUMBER: _builtins.int
+    UNAVAILABLE_FIELD_NUMBER: _builtins.int
     @_builtins.property
     def error(self) -> _ServiceError_pb2.ServiceError: ...
     @_builtins.property
     def blockInfo(self) -> _DeployServiceCommon_pb2.LightBlockInfo: ...
+    @_builtins.property
+    def pruned(self) -> Global___BlockPrunedInfo:
+        """Carries one hash per interleaved missing sibling from
+        getBlocksByHeights (#1087). Mirrors the single-hash
+        BlockPrunedError / BlockUnavailableError split from PR #1052 /
+        #1087 and BlockPrunedResponseProto on the peer-to-peer wire.
+        Unused by showMainChain and getBlocks; wire-additive for
+        existing clients.
+
+        `pruned`: block_height <= prune_floor. Retention sweep has
+        advanced past this height — gap is permanent on this node.
+
+        `unavailable`: block_height > prune_floor. DAG names the hash
+        but the body is not currently in the store and the sweep has
+        not reached this height — retry may succeed.
+        """
+
+    @_builtins.property
+    def unavailable(self) -> Global___BlockUnavailableInfo: ...
     def __init__(
         self,
         *,
         error: _ServiceError_pb2.ServiceError | None = ...,
         blockInfo: _DeployServiceCommon_pb2.LightBlockInfo | None = ...,
+        pruned: Global___BlockPrunedInfo | None = ...,
+        unavailable: Global___BlockUnavailableInfo | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["blockInfo", b"blockInfo", "error", b"error", "message", b"message"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["blockInfo", b"blockInfo", "error", b"error", "message", b"message", "pruned", b"pruned", "unavailable", b"unavailable"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["blockInfo", b"blockInfo", "error", b"error", "message", b"message"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["blockInfo", b"blockInfo", "error", b"error", "message", b"message", "pruned", b"pruned", "unavailable", b"unavailable"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "blockInfo"]  # noqa: Y015
+    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "blockInfo", "pruned", "unavailable"]  # noqa: Y015
     _WhichOneofArgType_message: _TypeAlias = _typing.Literal["message", b"message"]  # noqa: Y015
     def WhichOneof(self, oneof_group: _WhichOneofArgType_message) -> _WhichOneofReturnType_message | None: ...
 
 Global___BlockInfoResponse: _TypeAlias = BlockInfoResponse  # noqa: Y015
+
+@_typing.final
+class BlockPrunedInfo(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    HASH_FIELD_NUMBER: _builtins.int
+    BLOCK_HEIGHT_FIELD_NUMBER: _builtins.int
+    PRUNE_FLOOR_FIELD_NUMBER: _builtins.int
+    hash: _builtins.bytes
+    """Raw block hash whose body was missing when the response was walked."""
+    block_height: _builtins.int
+    """Height recorded in the DAG metadata index, which the retention
+    pass does not sweep.
+    """
+    prune_floor: _builtins.int
+    """Responder's effective-anchor floor at the moment this response was
+    assembled. For `BlockPrunedInfo`, block_height <= prune_floor.
+    """
+    def __init__(
+        self,
+        *,
+        hash: _builtins.bytes = ...,
+        block_height: _builtins.int = ...,
+        prune_floor: _builtins.int = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["block_height", b"block_height", "hash", b"hash", "prune_floor", b"prune_floor"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___BlockPrunedInfo: _TypeAlias = BlockPrunedInfo  # noqa: Y015
+
+@_typing.final
+class BlockUnavailableInfo(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    HASH_FIELD_NUMBER: _builtins.int
+    BLOCK_HEIGHT_FIELD_NUMBER: _builtins.int
+    PRUNE_FLOOR_FIELD_NUMBER: _builtins.int
+    hash: _builtins.bytes
+    """Raw block hash whose body was missing when the response was walked."""
+    block_height: _builtins.int
+    """Height recorded in the DAG metadata index."""
+    prune_floor: _builtins.int
+    """Responder's effective-anchor floor. For `BlockUnavailableInfo`,
+    block_height > prune_floor — the sweep has not reached this height
+    yet, so retry may succeed.
+    """
+    def __init__(
+        self,
+        *,
+        hash: _builtins.bytes = ...,
+        block_height: _builtins.int = ...,
+        prune_floor: _builtins.int = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["block_height", b"block_height", "hash", b"hash", "prune_floor", b"prune_floor"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___BlockUnavailableInfo: _TypeAlias = BlockUnavailableInfo  # noqa: Y015
 
 @_typing.final
 class RhoDataResponse(_message.Message):
@@ -220,21 +363,29 @@ class RhoDataResponse(_message.Message):
 
     ERROR_FIELD_NUMBER: _builtins.int
     PAYLOAD_FIELD_NUMBER: _builtins.int
+    PRUNED_FIELD_NUMBER: _builtins.int
     @_builtins.property
     def error(self) -> _ServiceError_pb2.ServiceError: ...
     @_builtins.property
     def payload(self) -> Global___RhoDataPayload: ...
+    @_builtins.property
+    def pruned(self) -> Global___PrunedStateInfo:
+        """Issue #1157: the block whose state the data read targeted has been
+        swept past the retention floor.
+        """
+
     def __init__(
         self,
         *,
         error: _ServiceError_pb2.ServiceError | None = ...,
         payload: Global___RhoDataPayload | None = ...,
+        pruned: Global___PrunedStateInfo | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "payload", b"payload"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "payload", b"payload", "pruned", b"pruned"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "payload", b"payload"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "payload", b"payload", "pruned", b"pruned"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "payload"]  # noqa: Y015
+    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "payload", "pruned"]  # noqa: Y015
     _WhichOneofArgType_message: _TypeAlias = _typing.Literal["message", b"message"]  # noqa: Y015
     def WhichOneof(self, oneof_group: _WhichOneofArgType_message) -> _WhichOneofReturnType_message | None: ...
 
@@ -319,6 +470,10 @@ class FindDeployResponse(_message.Message):
 
     ERROR_FIELD_NUMBER: _builtins.int
     BLOCKINFO_FIELD_NUMBER: _builtins.int
+    FINALIZATIONSTATE_FIELD_NUMBER: _builtins.int
+    REJECTIONCOUNT_FIELD_NUMBER: _builtins.int
+    finalizationState: _DeployServiceCommon_pb2.DeployFinalizationStateProto.ValueType
+    rejectionCount: _builtins.int
     @_builtins.property
     def error(self) -> _ServiceError_pb2.ServiceError: ...
     @_builtins.property
@@ -328,10 +483,12 @@ class FindDeployResponse(_message.Message):
         *,
         error: _ServiceError_pb2.ServiceError | None = ...,
         blockInfo: _DeployServiceCommon_pb2.LightBlockInfo | None = ...,
+        finalizationState: _DeployServiceCommon_pb2.DeployFinalizationStateProto.ValueType = ...,
+        rejectionCount: _builtins.int = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["blockInfo", b"blockInfo", "error", b"error", "message", b"message"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["blockInfo", b"blockInfo", "error", b"error", "message", b"message"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["blockInfo", b"blockInfo", "error", b"error", "finalizationState", b"finalizationState", "message", b"message", "rejectionCount", b"rejectionCount"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "blockInfo"]  # noqa: Y015
     _WhichOneofArgType_message: _TypeAlias = _typing.Literal["message", b"message"]  # noqa: Y015
@@ -521,227 +678,29 @@ class StatusResponse(_message.Message):
 Global___StatusResponse: _TypeAlias = StatusResponse  # noqa: Y015
 
 @_typing.final
-class FileUploadMetadata(_message.Message):
-    """Upload large files via streaming"""
-
-    DESCRIPTOR: _descriptor.Descriptor
-
-    DEPLOYER_FIELD_NUMBER: _builtins.int
-    TIMESTAMP_FIELD_NUMBER: _builtins.int
-    SIG_FIELD_NUMBER: _builtins.int
-    SIGALGORITHM_FIELD_NUMBER: _builtins.int
-    PHLOPRICE_FIELD_NUMBER: _builtins.int
-    PHLOLIMIT_FIELD_NUMBER: _builtins.int
-    VALIDAFTERBLOCKNUMBER_FIELD_NUMBER: _builtins.int
-    SHARDID_FIELD_NUMBER: _builtins.int
-    FILENAME_FIELD_NUMBER: _builtins.int
-    FILESIZE_FIELD_NUMBER: _builtins.int
-    FILEHASH_FIELD_NUMBER: _builtins.int
-    TERM_FIELD_NUMBER: _builtins.int
-    deployer: _builtins.bytes
-    """public key (same as DeployDataProto)"""
-    timestamp: _builtins.int
-    """millisecond timestamp"""
-    sig: _builtins.bytes
-    """signature of metadata"""
-    sigAlgorithm: _builtins.str
-    """signature algorithm"""
-    phloPrice: _builtins.int
-    """phlo price for storage"""
-    phloLimit: _builtins.int
-    """phlo limit"""
-    validAfterBlockNumber: _builtins.int
-    """validity constraint"""
-    shardId: _builtins.str
-    """shard identifier"""
-    fileName: _builtins.str
-    """original filename (informational)"""
-    fileSize: _builtins.int
-    """total file size in bytes"""
-    fileHash: _builtins.str
-    """Blake2b-256 pre-computed by client (for deduplication)"""
-    term: _builtins.str
-    """Rholang term signed by client (for on-chain registration)"""
-    def __init__(
-        self,
-        *,
-        deployer: _builtins.bytes = ...,
-        timestamp: _builtins.int = ...,
-        sig: _builtins.bytes = ...,
-        sigAlgorithm: _builtins.str = ...,
-        phloPrice: _builtins.int = ...,
-        phloLimit: _builtins.int = ...,
-        validAfterBlockNumber: _builtins.int = ...,
-        shardId: _builtins.str = ...,
-        fileName: _builtins.str = ...,
-        fileSize: _builtins.int = ...,
-        fileHash: _builtins.str = ...,
-        term: _builtins.str = ...,
-    ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["deployer", b"deployer", "fileHash", b"fileHash", "fileName", b"fileName", "fileSize", b"fileSize", "phloLimit", b"phloLimit", "phloPrice", b"phloPrice", "shardId", b"shardId", "sig", b"sig", "sigAlgorithm", b"sigAlgorithm", "term", b"term", "timestamp", b"timestamp", "validAfterBlockNumber", b"validAfterBlockNumber"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-
-Global___FileUploadMetadata: _TypeAlias = FileUploadMetadata  # noqa: Y015
-
-@_typing.final
-class FileUploadChunk(_message.Message):
-    """Streaming message containing either metadata or chunk data"""
-
-    DESCRIPTOR: _descriptor.Descriptor
-
-    METADATA_FIELD_NUMBER: _builtins.int
-    DATA_FIELD_NUMBER: _builtins.int
-    data: _builtins.bytes
-    """Subsequent messages (chunk data)"""
-    @_builtins.property
-    def metadata(self) -> Global___FileUploadMetadata:
-        """First message only"""
-
-    def __init__(
-        self,
-        *,
-        metadata: Global___FileUploadMetadata | None = ...,
-        data: _builtins.bytes = ...,
-    ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["chunk", b"chunk", "data", b"data", "metadata", b"metadata"]  # noqa: Y015
-    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["chunk", b"chunk", "data", b"data", "metadata", b"metadata"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_chunk: _TypeAlias = _typing.Literal["metadata", "data"]  # noqa: Y015
-    _WhichOneofArgType_chunk: _TypeAlias = _typing.Literal["chunk", b"chunk"]  # noqa: Y015
-    def WhichOneof(self, oneof_group: _WhichOneofArgType_chunk) -> _WhichOneofReturnType_chunk | None: ...
-
-Global___FileUploadChunk: _TypeAlias = FileUploadChunk  # noqa: Y015
-
-@_typing.final
-class FileUploadResult(_message.Message):
-    """Result payload for a successful file upload"""
-
-    DESCRIPTOR: _descriptor.Descriptor
-
-    FILEHASH_FIELD_NUMBER: _builtins.int
-    DEPLOYID_FIELD_NUMBER: _builtins.int
-    STORAGEPHLOCOST_FIELD_NUMBER: _builtins.int
-    TOTALPHLOCHARGED_FIELD_NUMBER: _builtins.int
-    fileHash: _builtins.str
-    """Blake2b-256 content hash"""
-    deployId: _builtins.str
-    """signature of the synthetic deploy (tracking ID)"""
-    storagePhloCost: _builtins.int
-    """phlo charged for storage"""
-    totalPhloCharged: _builtins.int
-    """total phlo that will be deducted"""
-    def __init__(
-        self,
-        *,
-        fileHash: _builtins.str = ...,
-        deployId: _builtins.str = ...,
-        storagePhloCost: _builtins.int = ...,
-        totalPhloCharged: _builtins.int = ...,
-    ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["deployId", b"deployId", "fileHash", b"fileHash", "storagePhloCost", b"storagePhloCost", "totalPhloCharged", b"totalPhloCharged"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-
-Global___FileUploadResult: _TypeAlias = FileUploadResult  # noqa: Y015
-
-@_typing.final
-class FileUploadResponse(_message.Message):
-    """Response after file upload attempt"""
+class PendingDeploysResponse(_message.Message):
+    """getPendingDeploys"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
     ERROR_FIELD_NUMBER: _builtins.int
-    RESULT_FIELD_NUMBER: _builtins.int
+    PAYLOAD_FIELD_NUMBER: _builtins.int
     @_builtins.property
     def error(self) -> _ServiceError_pb2.ServiceError: ...
     @_builtins.property
-    def result(self) -> Global___FileUploadResult: ...
+    def payload(self) -> _DeployServiceCommon_pb2.PendingDeploysResponsePayload: ...
     def __init__(
         self,
         *,
         error: _ServiceError_pb2.ServiceError | None = ...,
-        result: Global___FileUploadResult | None = ...,
+        payload: _DeployServiceCommon_pb2.PendingDeploysResponsePayload | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "result", b"result"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "payload", b"payload"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "result", b"result"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["error", b"error", "message", b"message", "payload", b"payload"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "result"]  # noqa: Y015
+    _WhichOneofReturnType_message: _TypeAlias = _typing.Literal["error", "payload"]  # noqa: Y015
     _WhichOneofArgType_message: _TypeAlias = _typing.Literal["message", b"message"]  # noqa: Y015
     def WhichOneof(self, oneof_group: _WhichOneofArgType_message) -> _WhichOneofReturnType_message | None: ...
 
-Global___FileUploadResponse: _TypeAlias = FileUploadResponse  # noqa: Y015
-
-@_typing.final
-class FileDownloadRequest(_message.Message):
-    """Request to download a file by content hash"""
-
-    DESCRIPTOR: _descriptor.Descriptor
-
-    FILEHASH_FIELD_NUMBER: _builtins.int
-    OFFSET_FIELD_NUMBER: _builtins.int
-    fileHash: _builtins.str
-    """Blake2b-256 hash"""
-    offset: _builtins.int
-    """resume offset (0 = start from beginning)"""
-    def __init__(
-        self,
-        *,
-        fileHash: _builtins.str = ...,
-        offset: _builtins.int = ...,
-    ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["fileHash", b"fileHash", "offset", b"offset"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-
-Global___FileDownloadRequest: _TypeAlias = FileDownloadRequest  # noqa: Y015
-
-@_typing.final
-class FileDownloadMetadata(_message.Message):
-    """First chunk of a download stream — carries file metadata"""
-
-    DESCRIPTOR: _descriptor.Descriptor
-
-    FILEHASH_FIELD_NUMBER: _builtins.int
-    FILESIZE_FIELD_NUMBER: _builtins.int
-    fileHash: _builtins.str
-    fileSize: _builtins.int
-    def __init__(
-        self,
-        *,
-        fileHash: _builtins.str = ...,
-        fileSize: _builtins.int = ...,
-    ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["fileHash", b"fileHash", "fileSize", b"fileSize"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-
-Global___FileDownloadMetadata: _TypeAlias = FileDownloadMetadata  # noqa: Y015
-
-@_typing.final
-class FileDownloadChunk(_message.Message):
-    """Streaming message: either metadata (first) or binary data chunk"""
-
-    DESCRIPTOR: _descriptor.Descriptor
-
-    METADATA_FIELD_NUMBER: _builtins.int
-    DATA_FIELD_NUMBER: _builtins.int
-    data: _builtins.bytes
-    """subsequent 4MB chunks"""
-    @_builtins.property
-    def metadata(self) -> Global___FileDownloadMetadata:
-        """first message only"""
-
-    def __init__(
-        self,
-        *,
-        metadata: Global___FileDownloadMetadata | None = ...,
-        data: _builtins.bytes = ...,
-    ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["chunk", b"chunk", "data", b"data", "metadata", b"metadata"]  # noqa: Y015
-    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["chunk", b"chunk", "data", b"data", "metadata", b"metadata"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_chunk: _TypeAlias = _typing.Literal["metadata", "data"]  # noqa: Y015
-    _WhichOneofArgType_chunk: _TypeAlias = _typing.Literal["chunk", b"chunk"]  # noqa: Y015
-    def WhichOneof(self, oneof_group: _WhichOneofArgType_chunk) -> _WhichOneofReturnType_chunk | None: ...
-
-Global___FileDownloadChunk: _TypeAlias = FileDownloadChunk  # noqa: Y015
+Global___PendingDeploysResponse: _TypeAlias = PendingDeploysResponse  # noqa: Y015
