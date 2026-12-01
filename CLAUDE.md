@@ -47,6 +47,9 @@ pyf1r3fly/
   update-protobufs         # Fetches the node's .proto files
   update-generated         # Regenerates f1r3fly/pb from protobuf/
   docs/                    # Task tracking and docs/coordination.md
+  CONTRIBUTING.md          # Branches, commits, pull requests and merges
+  CHANGELOG.md             # The changes in each main commit
+  SECURITY.md              # How to report a vulnerability
 ```
 
 ## Commands
@@ -119,7 +122,9 @@ The hooks only check. They do not rewrite or stage files. Each check has a
   ruff would flag (`doDeploy`, `phloPrice`, `F1r3flyClientException`) come
   from the node or are public API. `pyproject.toml` lists the ignored rules.
 - **Public API:** system-integration imports this library. Before you rename
-  or remove a public name, search system-integration for it.
+  or remove a public name, search system-integration for it. Record each
+  change to the public API under "Unreleased" in `CHANGELOG.md`. A promotion
+  changes "Unreleased" into a section for the `main` merge commit.
 
 ## Related Projects
 
@@ -134,6 +139,9 @@ the node trains and the rules for changes across the repositories.
 - Run GitHub CLI commands as `env -u GITHUB_TOKEN -u GH_TOKEN gh ...`.
 
 ## Contributing
+
+`CONTRIBUTING.md` gives the rules for contributors. This section gives the
+details that agents need.
 
 ### Opening Pull Requests
 
