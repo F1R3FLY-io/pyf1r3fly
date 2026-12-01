@@ -56,7 +56,7 @@ Merges \`$source_branch\` at \`$sha\` into \`$target_branch\` ($count commits).
 
 The Promote and Back-merge workflow was started by @$actor. A different maintainer should approve this PR.
 
-This PR uses the temporary branch \`$branch\`. After CI passes and a different maintainer approves, merge with a merge commit to preserve branch history.
+This PR uses the temporary branch \`$branch\`. Merge with a merge commit to preserve branch history. After CI and approval, tick Mergify's queue checkbox or comment \`@Mergifyio queue\`.
 EOF
 
 if ! env -u GITHUB_TOKEN gh pr create --repo "$repo" --base "$target_branch" --head "$branch" \

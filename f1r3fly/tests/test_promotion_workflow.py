@@ -1,7 +1,8 @@
 """Exercise branch transitions without opening real GitHub PRs.
 
 Ported from system-integration unit-tests/test_promotion_workflow.py (8d20c002).
-pyf1r3fly has no Mergify, so its Mergify test is not ported.
+The Mergify test checks this repository's CI job names instead of
+system-integration's smoke-test jobs.
 """
 
 import json
@@ -167,7 +168,7 @@ def test_transition_uses_temporary_branch_at_current_remote_source(
     assert pr["args"][pr["args"].index("--base") + 1] == target
     assert sha in pr["body"]
     assert "@example-maintainer" in pr["body"]
-    assert "merge commit" in pr["body"]
+    assert "@Mergifyio queue" in pr["body"]
     assert "\n\n" in pr["body"] and "\\n" not in pr["body"]
     assert all(not call["inherited_token"] for call in calls)
     assert _git(repo, "rev-parse", "HEAD") == initial
@@ -347,6 +348,51 @@ def test_only_main_dispatch_can_reach_the_promotion_app_token():
     assert token["with"]["permission-contents"] == "write"
     assert token["with"]["permission-pull-requests"] == "write"
     assert steps[-1]["env"]["GH_TOKEN"] == "${{ steps.promotion-token.outputs.token }}"
+
+
+def _ci_check_names():
+    """The check names this repository's CI reports, with matrices expanded."""
+    names = set()
+    for workflow in ("python-package.yml", "markdown-link-check.yml"):
+        for job in _workflow(workflow)["jobs"].values():
+            name = job["name"]
+            matrix = job.get("strategy", {}).get("matrix", {})
+            if "${{ matrix.python-version }}" in name:
+                names.update(
+                    name.replace("${{ matrix.python-version }}", version)
+                    for version in matrix["python-version"]
+                )
+            else:
+                names.add(name)
+    return {f"check-success={name}" for name in names}
+
+
+def test_mergify_preserves_manual_requests_and_tests_the_updated_head():
+    config = yaml.safe_load((ROOT / ".mergify.yml").read_text())
+    assert config["merge_queue"] == {
+        "mode": "serial",
+        "max_parallel_checks": 1,
+        "queue_controls_comment": True,
+        "status_comments": "all",
+    }
+    assert not config.get("pull_request_rules")
+    expected_checks = _ci_check_names()
+    assert len(expected_checks) == 8
+    queues = {rule["name"]: rule for rule in config["queue_rules"]}
+    assert set(queues) == {"dev", "main"}
+    for name, rule in queues.items():
+        conditions = rule["queue_conditions"]
+        assert f"base={name}" in conditions
+        assert "#approved-reviews-by >= 1" in conditions
+        assert "-draft" in conditions
+        checks = {c for c in conditions if isinstance(c, str) and c.startswith("check-")}
+        assert checks == expected_checks
+        assert rule["merge_method"] == rule["update_method"] == "merge"
+        assert rule["batch_size"] == 1
+        assert rule["max_checks_retries"] == 0
+        assert rule.get("merge_conditions", conditions) == conditions
+    assert "head~=^(promote|hotfix)/" in queues["main"]["queue_conditions"]
+    assert "head-repo-full-name=F1R3FLY-io/pyf1r3fly" in queues["main"]["queue_conditions"]
 
 
 def test_write_token_guard_never_checks_out_pr_code():

@@ -152,9 +152,15 @@ between `dev` and `main`, as in system-integration:
   `promote` (`dev` into `main`) or `backmerge` (`main` into `dev`).
 - `scripts/ci/open-promotion-pr.sh` creates a temporary `promote/*` or
   `backmerge/*` branch at the source commit and opens the pull request. A
-  different maintainer approves it. Merge with a merge commit.
+  different maintainer approves it.
 - Never open a pull request with head `dev` or `main`. The protected head
   guard closes it, and the Promotion Source CI job fails it.
+
+Mergify merges pull requests into `dev` and `main` (`.mergify.yml`). After CI
+passes and a maintainer approves, tick Mergify's queue checkbox or comment
+`@Mergifyio queue`. Mergify updates the branch with the base, runs the CI
+again, and merges with a merge commit. Only `promote/*` and `hotfix/*`
+branches can enter the `main` queue.
 
 An administrator sets up the repository for the workflow once:
 
