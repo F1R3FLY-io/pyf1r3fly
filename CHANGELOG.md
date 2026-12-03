@@ -15,6 +15,7 @@ They are not pyf1r3fly releases.
 ### Added
 
 - `CONTRIBUTING.md`, `SECURITY.md` and this changelog.
+- Connected deploy, vault and staking calls discover the signing shard per client session. Offline CLI signing and submission accept `--shard-id` or `FIREFLY_SHARD_ID`.
 
 ## `main` at `f47c4e5` (2026-12-01, promotion #26)
 

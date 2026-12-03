@@ -57,6 +57,9 @@ def get_vault_addr(ctx: click.core.Context, input_type: str, input: str) -> None
     type=int,
     help="valid after block number, usually used the latest block number",
 )
+@click.option(
+    "--shard-id", envvar="FIREFLY_SHARD_ID", default="", help="Shard ID included in the signature"
+)
 @click.option("--timestamp", type=int, help="timestamp, unit millisecond")
 @click.option(
     "--sig-algorithm",
@@ -72,10 +75,11 @@ def sign_deploy(
     valid_after_block_number: int,
     timestamp: int,
     sig_algorithm: str,
+    shard_id: str,
 ) -> None:
     pri = PrivateKey.from_hex(private_key)
     signed_deploy = create_deploy_data(
-        pri, term, phlo_price, phlo_limit, valid_after_block_number, timestamp
+        pri, term, phlo_price, phlo_limit, valid_after_block_number, timestamp, shard_id
     )
     deploy_id = signed_deploy.sig.hex()
 
@@ -96,6 +100,9 @@ def sign_deploy(
     type=int,
     help="valid after block number, usually used the latest block number",
 )
+@click.option(
+    "--shard-id", envvar="FIREFLY_SHARD_ID", default="", help="Shard ID included in the signature"
+)
 @click.option("--timestamp", type=int, help="timestamp, unit millisecond")
 @click.option(
     "--sig-algorithm",
@@ -114,6 +121,7 @@ def submit_deploy(
     valid_after_block_number: int,
     timestamp: int,
     sig_algorithm: str,
+    shard_id: str,
     sig: str,
     host: str,
     port: int,
@@ -127,6 +135,7 @@ def submit_deploy(
         timestamp=timestamp,
         sigAlgorithm="secp256k1",
         sig=bytes.fromhex(sig),
+        shardId=shard_id,
     )
     with F1r3flyClient(host, port) as client:
         ret = client.send_deploy(deploy)

@@ -95,7 +95,7 @@ def test_client_deploy(
             return DeployResponse(result=request.sig.hex())
 
         def status(self, request: object, context: grpc.ServicerContext) -> StatusResponse:
-            return StatusResponse(status=Status(minPhloPrice="1"))
+            return StatusResponse(status=Status(minPhloPrice="1", shardId="blue"))
 
     with (
         deploy_service(DummyDeploySerivce()) as (server, port),
@@ -108,7 +108,7 @@ def test_client_deploy(
             key.get_public_key(),
             bytes.fromhex(ret),
             create_deploy_data(
-                key, terms, phlo_price, phlo_limit, valid_after_block_no, timestamp_millis
+                key, terms, phlo_price, phlo_limit, valid_after_block_no, timestamp_millis, "blue"
             ),
         )
         assert received[0].timestamp == timestamp_millis
@@ -140,6 +140,8 @@ class StubDeployService(DeployServiceServicer):
         max_phlo_limit: Optional[int] = None,
         block_number: int = 1,
     ) -> None:
+        self.status_calls = 0
+        self.shard = "blue"
         self.min_phlo_price = min_phlo_price
         self.max_phlo_limit = max_phlo_limit
         self.block_number = block_number
@@ -150,7 +152,8 @@ class StubDeployService(DeployServiceServicer):
         return DeployResponse(result=request.sig.hex())
 
     def status(self, request: object, context: grpc.ServicerContext) -> StatusResponse:
-        status = Status(minPhloPrice=self.min_phlo_price)
+        self.status_calls += 1
+        status = Status(minPhloPrice=self.min_phlo_price, shardId=self.shard)
         if self.max_phlo_limit is not None:
             status.maxPhloLimit = self.max_phlo_limit
         return StatusResponse(status=status)
@@ -159,6 +162,35 @@ class StubDeployService(DeployServiceServicer):
         self, request: BlocksQuery, context: grpc.ServicerContext
     ) -> Generator[BlockInfoResponse, None, None]:
         yield BlockInfoResponse(blockInfo=LightBlockInfo(blockNumber=self.block_number))
+
+
+def test_signing_shard_is_bound_to_the_client_and_uses_existing_fee_reads() -> None:
+    service = StubDeployService()
+    with deploy_service(service) as (_, port), F1r3flyClient(TEST_HOST, port) as client:
+        for _ in range(2):
+            client.deploy(key, "Nil")
+        assert [d.shardId for d in service.deploys] == ["blue", "blue"]
+        assert service.status_calls == 2
+        service.shard = "green"
+        with pytest.raises(ValueError, match="shard ID differs"):
+            client.deploy(key, "Nil")
+        with F1r3flyClient(TEST_HOST, port) as other:
+            other.deploy(key, "Nil")
+        assert [d.shardId for d in service.deploys] == ["blue", "blue", "green"]
+
+
+def test_missing_shard_requires_a_pin_and_mismatches_fail_before_submission() -> None:
+    service = StubDeployService()
+    service.shard = ""
+    with deploy_service(service) as (_, port), F1r3flyClient(TEST_HOST, port) as client:
+        with pytest.raises(ValueError, match="did not report a shard"):
+            client.deploy(key, "Nil")
+        with F1r3flyClient(TEST_HOST, port, shard_id="blue") as pinned:
+            pinned.deploy(key, "Nil")
+            service.shard = "green"
+            with pytest.raises(ValueError, match="shard ID differs"):
+                pinned.deploy(key, "Nil")
+        assert [d.shardId for d in service.deploys] == ["blue"]
 
 
 def test_deploy_defaults_to_validator_minimum_price() -> None:
