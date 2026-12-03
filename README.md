@@ -36,11 +36,13 @@ changes in each `main` commit. `pyproject.toml` lists the dependencies.
 | `polling.py` | `poll_until`, `deploy_and_read`, `wait_for_finalized`, `wait_for_deploy_finalized`, `deploy_with_fallback` -- polling and deploy workflow utilities |
 | `deploy.py` | `check_deploy_succeeded`, `check_deploy_errored`, `find_deploy_in_block` -- deploy result inspection |
 | `contracts.py` | `registry_lookup`, `registry_query` -- read-only queries against on-chain contracts via exploratory deploy |
-| `vault.py` | `VaultAPI(client, shard_id='root')` -- token transfers and balance queries. Methods: `get_balance` (exploratory deploy, readonly only on Rust node), `deploy_get_balance` (real deploy via `DEPLOY_GET_BALANCE_RHO_TPL`, works on validators), `transfer`, `transfer_ensure`, `read_transfer_result`. All deploy methods use the constructor's `shard_id`. |
+| `vault.py` | `VaultAPI(client)` -- token transfers and balance queries. Methods: `get_balance` (exploratory deploy, readonly only on Rust node), `deploy_get_balance` (real deploy via `DEPLOY_GET_BALANCE_RHO_TPL`, works on validators), `transfer`, `transfer_ensure`, `read_transfer_result`. Deploy methods use the client's signing shard. |
 | `system_contracts.py` | `query_token_metadata` -- queries for genesis-deployed system contracts |
 | `pos.py` | `PosAPI` -- Proof-of-Stake operations `bond`, `withdraw`, `reveal_random` and `pos_vault_transfer`. Reads: `get_bonds`, `get_rewards`, `get_withdrawers`, `get_coop_vault`, `get_epoch_length`. |
 | `websocket.py` | `connect_ws`, `wait_for_events`, `validate_block_event` -- WebSocket `/ws/events` client with event type constants and connection retry |
 | `util.py` | `create_deploy_data`, `sign_deploy_data` -- deploy proto construction and signing |
+
+Connected clients learn the signing shard from the validator status already read for deploy fees. The first successful resolution binds the shard to that client. Create a new client when switching networks, or pin the expected shard with `F1r3flyClient(host, port, shard_id="testnet")`. For the offline `sign-deploy` and matching `submit-deploy` commands, set `FIREFLY_SHARD_ID` once or pass `--shard-id` to both.
 
 ## Quick Start
 

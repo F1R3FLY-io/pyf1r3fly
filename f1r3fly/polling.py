@@ -232,7 +232,7 @@ def deploy_and_read(
     finalization_timeout: int,
     phlo_limit: Optional[int] = None,
     phlo_price: Optional[int] = None,
-    shard_id: str = "root",
+    shard_id: Optional[str] = None,
     *,
     default_phlo_limit: int = DEFAULT_PHLO_LIMIT,
 ) -> tuple:
@@ -319,7 +319,7 @@ def deploy_with_fallback(
     phlo_limit: Optional[int] = None,
     phlo_price: Optional[int] = None,
     valid_after_block_no: Optional[int] = None,
-    shard_id: str = "root",
+    shard_id: Optional[str] = None,
 ) -> tuple:
     """Submit one signed deploy and look for its inclusion across clients.
 
@@ -363,7 +363,9 @@ def deploy_with_fallback(
     for i, client in enumerate(clients):
         if proto is None:
             try:
-                price, limit = client.resolve_deploy_phlo(phlo_price, phlo_limit)
+                price, limit, shard = client.resolve_deploy_parameters(
+                    phlo_price, phlo_limit, shard_id
+                )
                 height = valid_after_block_no
                 if height is None:
                     blocks = client.show_blocks(1)
@@ -372,7 +374,7 @@ def deploy_with_fallback(
                 logger.warning("Client %d could not resolve deploy parameters: %s", i + 1, error)
                 resolve_error = error
                 continue
-            proto = create_deploy_data(private_key, term, price, limit, height, shard_id=shard_id)
+            proto = create_deploy_data(private_key, term, price, limit, height, shard_id=shard)
             deploy_id = proto.sig.hex()
         poll_client = client
         poll_timeout: float = timeout_per_client

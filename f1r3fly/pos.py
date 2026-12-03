@@ -155,7 +155,7 @@ def render_contract_template(template: str, substitutions: Mapping[str, str]) ->
 
 
 class PosAPI:
-    def __init__(self, client: F1r3flyClient, shard_id: str = "root"):
+    def __init__(self, client: F1r3flyClient, shard_id: Optional[str] = None):
         self.client = client
         self.shard_id = shard_id
 
