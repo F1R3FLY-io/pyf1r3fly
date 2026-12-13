@@ -1,10 +1,10 @@
-"""Block hash and commitment against f1r3node-rust, protocol 1 and protocol 7.
+"""Block hash, commitment and slash evidence against f1r3node-rust.
 
 The golden hashes are the node's own (``merkle_block_hash_tests`` in
 ``casper/src/rust/util/proto_util.rs``); the blocks under
-``resources/blocks/`` were produced by nodes: protocol 1 blocks from node
-``dev`` and a protocol 7 block with a v6 body from f1r3node-rust PR #1118.
-``resources/blocks/SOURCE`` names the node revisions.
+``resources/blocks/`` were produced by a node. ``resources/blocks/SOURCE``
+names the node revision. The v6 body tests are synthetic: no node that hashes
+with scheme v4 produces a v6 body yet.
 """
 
 import os
@@ -13,19 +13,30 @@ from typing import List
 import pytest
 
 from f1r3fly.crypto import (
+    _justification_leaf,
+    _justifications_root_of,
+    _merkle_root,
+    blake2b_32,
     block_commitment,
     commitment_hash,
+    equivocation_slash,
+    evidence_link,
     gen_block_hash_from_block,
+    merkle_path,
+    statements_root,
 )
 from f1r3fly.pb.CasperMessage_pb2 import (
     AttestationProto,
     BlockCommitmentProto,
     BlockMessageProto,
     BondProto,
+    CommitteeHandoffProto,
+    FinalizedFloorProto,
     JustificationProto,
     ProcessedSystemDeployProto,
     RejectedDeployProto,
     SlashSystemDeployDataProto,
+    StatementProto,
     SystemDeployDataProto,
     V6BodyProto,
 )
@@ -47,21 +58,33 @@ def _empty_block() -> BlockMessageProto:
     return block
 
 
+def _linked_block(sender: bytes) -> BlockMessageProto:
+    """The node's ``linked_block(sender)``: a block naming its previous block."""
+    block = _empty_block()
+    block.justifications.append(JustificationProto(validator=sender, latestBlockHash=bytes(32)))
+    block.sender = sender
+    return block
+
+
 def _slash_system_deploy(seed: int) -> ProcessedSystemDeployProto:
-    """The node's ``processed_system_deploy_slash(seed)`` test fixture."""
+    """The node's ``processed_system_deploy_slash(seed)`` test fixture: its
+    evidence keeps the order the node's ``evidence_in_order`` is given."""
 
-    def commitment(nonce: int) -> BlockCommitmentProto:
-        block = _empty_block()
-        block.seqNum = seed
-        block.extraBytes = bytes([nonce])
-        return block_commitment(block)
+    def block(nonce: int) -> BlockMessageProto:
+        b = _linked_block(b"")
+        b.seqNum = seed
+        b.extraBytes = bytes([nonce])
+        return b
 
+    first, second = block(0), block(1)
     return ProcessedSystemDeployProto(
         systemDeploy=SystemDeployDataProto(
             slashSystemDeploy=SlashSystemDeployDataProto(
                 issuerPublicKey=bytes([seed]) * 33,
-                first=commitment(0),
-                second=commitment(1),
+                first=block_commitment(first),
+                second=block_commitment(second),
+                firstLink=evidence_link(first),
+                secondLink=evidence_link(second),
             ),
         ),
     )
@@ -91,19 +114,123 @@ def _populated_block() -> BlockMessageProto:
     block.justifications.append(
         JustificationProto(validator=bytes([16]) * 65, latestBlockHash=bytes([17]) * 32)
     )
+    block.body.statements.append(_handoff(19))
+    block.body.state.floor.CopyFrom(
+        FinalizedFloorProto(
+            floorHash=bytes([21]) * 32,
+            floorNumber=40,
+            frontierHash=bytes([22]) * 32,
+            frontierNumber=39,
+        )
+    )
     return block
+
+
+def _handoff(root_byte: int) -> StatementProto:
+    return StatementProto(
+        committeeHandoff=CommitteeHandoffProto(epoch=18, committeeRoot=bytes([root_byte]) * 32)
+    )
 
 
 def test_empty_block_matches_node_golden_hash() -> None:
     assert gen_block_hash_from_block(_empty_block()).hex() == (
-        "602ea568b611a2a16415363ffd358f08afa358a231094bce24b755e8a6f631f2"
+        "5914bfcf3923b2063d31a7cdfc859caef43fab6626097f0b88dd4b7daab8d84f"
     )
 
 
 def test_populated_block_matches_node_golden_hash() -> None:
     assert gen_block_hash_from_block(_populated_block()).hex() == (
-        "32d5b2c9339bb446ea23c20cde55b24873ef5f03866a2545fbd8ad5ac7e38b03"
+        "51754d87673458bb9fa7b3d4711333e7b4311c69106c6923ec26e7df647ee761"
     )
+
+
+def test_the_block_hash_commits_to_its_floor_and_its_statements() -> None:
+    """The node's ``the_block_hash_commits_to_its_floor_and_its_statements``."""
+    block = _populated_block()
+    other_frontier = BlockMessageProto()
+    other_frontier.CopyFrom(block)
+    other_frontier.body.state.floor.frontierNumber = 40
+    no_floor = BlockMessageProto()
+    no_floor.CopyFrom(block)
+    no_floor.body.state.ClearField("floor")
+    other_root = BlockMessageProto()
+    other_root.CopyFrom(block)
+    other_root.body.statements[0].CopyFrom(_handoff(20))
+    no_statements = BlockMessageProto()
+    no_statements.CopyFrom(block)
+    no_statements.body.ClearField("statements")
+    for changed in (other_frontier, no_floor, other_root, no_statements):
+        assert gen_block_hash_from_block(changed) != gen_block_hash_from_block(block)
+    assert commitment_hash(block_commitment(block)) == gen_block_hash_from_block(block)
+
+
+def test_justification_order_does_not_change_the_hash() -> None:
+    block = _populated_block()
+    block.justifications.append(
+        JustificationProto(validator=bytes([1]) * 65, latestBlockHash=bytes([2]) * 32)
+    )
+    reversed_order = BlockMessageProto()
+    reversed_order.CopyFrom(block)
+    reversed_order.ClearField("justifications")
+    reversed_order.justifications.extend(reversed(block.justifications))
+    assert gen_block_hash_from_block(reversed_order) == gen_block_hash_from_block(block)
+
+
+def _walk(leaf: bytes, path) -> bytes:
+    for step in path:
+        pair = leaf + step.sibling if step.siblingIsRight else step.sibling + leaf
+        leaf = blake2b_32(b"\x01" + pair).digest()
+    return leaf
+
+
+@pytest.mark.parametrize("count", [1, 2, 3, 5, 8])
+def test_merkle_path_leads_every_leaf_to_the_root(count: int) -> None:
+    leaves = [blake2b_32(bytes([i])).digest() for i in range(count)]
+    for index, leaf in enumerate(leaves):
+        assert _walk(leaf, merkle_path(leaves, index)) == _merkle_root(leaves)
+
+
+def _linked_previous(link, commitment: BlockCommitmentProto) -> bytes:
+    """The node's ``linked_previous``: the previous block ``link`` shows for
+    the block ``commitment`` commits, asserting every check the node makes."""
+    entry = link.previous
+    assert (
+        _justifications_root_of(link.justificationCount, link.justificationsTree)
+        == commitment.justificationsRoot
+    )
+    assert entry.justification.validator == commitment.sender
+    assert entry.index < link.justificationCount
+    assert _walk(_justification_leaf(entry.justification), entry.path) == link.justificationsTree
+    assert statements_root(link.statements) == commitment.statementsRoot
+    return entry.justification.latestBlockHash
+
+
+def test_equivocation_slash_orders_the_blocks_and_links_each() -> None:
+    sender = bytes([14]) * 65
+    previous = bytes([30]) * 32
+
+    def sibling(nonce: int) -> BlockMessageProto:
+        block = _populated_block()
+        block.sender = sender
+        block.justifications.append(JustificationProto(validator=sender, latestBlockHash=previous))
+        block.extraBytes = bytes([nonce])
+        return block
+
+    a, b = sibling(1), sibling(2)
+    slash = equivocation_slash(a, b, bytes([9]) * 33)
+    assert commitment_hash(slash.first) < commitment_hash(slash.second)
+    assert {commitment_hash(slash.first), commitment_hash(slash.second)} == {
+        gen_block_hash_from_block(a),
+        gen_block_hash_from_block(b),
+    }
+    assert _linked_previous(slash.firstLink, slash.first) == previous
+    assert _linked_previous(slash.secondLink, slash.second) == previous
+
+
+def test_a_block_that_does_not_name_its_sender_has_no_link() -> None:
+    assert evidence_link(_populated_block()) is None
+    with pytest.raises(ValueError, match="does not name its sender"):
+        equivocation_slash(_populated_block(), _populated_block(), bytes(33))
 
 
 def test_hash_ignores_block_hash_and_signature() -> None:
@@ -191,8 +318,7 @@ def test_node_fixtures_are_present() -> None:
     names = _node_blocks()
     assert names, "no node-produced block fixtures"
     assert any(_slashes(_load(n)) for n in names), "no fixture carries a slash"
-    assert any(_load(n).body.HasField("v6") for n in names), "no fixture carries a v6 body"
-    assert any(not _load(n).body.HasField("v6") for n in names), "no protocol 1 fixture"
+    assert any(_load(n).body.state.HasField("floor") for n in names), "no fixture has a floor"
 
 
 @pytest.mark.parametrize("name", _node_blocks())
@@ -228,3 +354,6 @@ def test_node_slash_evidence_round_trips(name: str) -> None:
             assert commitment_hash(again) == commitment_hash(c)
         assert slash.first.sender == slash.second.sender
         assert slash.first.seqNum == slash.second.seqNum
+        assert _linked_previous(slash.firstLink, slash.first) == _linked_previous(
+            slash.secondLink, slash.second
+        )

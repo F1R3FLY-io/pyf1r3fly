@@ -37,11 +37,17 @@ system-integration pins its own test shards to protocol 1 in `conf/rust.conf`
 until its v6 compatibility work closes. Its CI therefore runs protocol 1 on
 every node train.
 
-## Current pins (2026-12-01)
+pyf1r3fly computes one block hash scheme: v4, from the node's validator
+recovery change. A train that still hashes with scheme v3 must keep a
+system-integration pin with an older pyf1r3fly until it merges that change.
+When `ca-canary` merges it, the v6 body goes in the v4 header preimage where
+pyf1r3fly puts it: right after the body's extra bytes.
+
+## Current pins (2026-12-12)
 
 | Pin | Value | Next step |
 |-----|-------|-----------|
-| `protobuf/SOURCE` | f1r3node-rust `b13ed0f55`, the head of PR #1118 (the `ca-canary` protos plus `Status.casperProtocolVersion`) | After PR #1118 merges, point `protobuf/SOURCE` at the merge commit. Regenerate only if the merged protos differ. |
+| `protobuf/SOURCE` | f1r3node-rust `b13ed0f55`, the head of PR #1118 (the `ca-canary` protos plus `Status.casperProtocolVersion`), with `CasperMessage.proto` merged with the validator recovery branch `3fd486031` | When `ca-canary` merges the validator recovery change, point `protobuf/SOURCE` at that merge commit. Regenerate only if the merged protos differ. |
 | `.github/node-image.env` | Node commit `d7b4feb0f`, a protocol 1 node | Move it to a protocol 7 node to run the v6 path in the integration tier. |
 | system-integration `pyproject.toml` | pyf1r3fly `4461d72`, before pull requests #17, #18 and #21 | Repin system-integration to `f47c4e5` (promotion #26), which includes them. Remove its unused `ecdsa` dependency at the same time. `CHANGELOG.md` gives the breaking changes. |
 
