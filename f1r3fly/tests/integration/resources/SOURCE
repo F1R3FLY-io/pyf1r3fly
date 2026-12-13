@@ -1,4 +1,10 @@
-Copied unchanged from F1R3FLY-io/system-integration 89c7961a (conf/standalone-dev.conf,
-integration-tests/genesis/standalone-bonds.txt, standalone-wallets.txt) so that
-pyf1r3fly integration tests start the same standalone node system-integration does.
+Copied unchanged from F1R3FLY-io/system-integration so that pyf1r3fly
+integration tests start the same standalone node system-integration does:
+
+conf/standalone-dev.conf
+  system-integration 9ddc5f2 (validator recovery: reads the signing record path
+  from SIGNING_RECORD_PATH, which conftest.py sets)
+integration-tests/genesis/standalone-bonds.txt, standalone-wallets.txt
+  system-integration 89c7961a
+
 The bonds and wallets fund the standalone bootstrap test key in conftest.py.
