@@ -24,8 +24,7 @@ They are not pyf1r3fly releases.
 ### Added
 
 - `CONTRIBUTING.md`, `SECURITY.md` and this changelog.
-- `crypto.equivocation_slash`, `crypto.evidence_link`, `crypto.merkle_path`
-  and `crypto.statements_root`.
+- `crypto.equivocation_slash` and `crypto.evidence_link`.
 
 ## `main` at `f47c4e5` (2026-12-01, promotion #26)
 

@@ -120,7 +120,7 @@ def _merkle_root(leaves: Sequence[bytes]) -> bytes:
     return level[0]
 
 
-def merkle_path(leaves: Sequence[bytes], index: int) -> List[MerkleStepProto]:
+def _merkle_path(leaves: Sequence[bytes], index: int) -> List[MerkleStepProto]:
     """The inclusion path of the leaf at ``index``, leaf level first. A level
     where the leaf is a promoted odd tail adds no step.
 
@@ -155,7 +155,7 @@ def _justifications_root_of(count: int, tree: bytes) -> bytes:
     return _hash_leaf(_LEAF_JUSTIFICATION_COUNT, struct.pack("<I", count) + tree)
 
 
-def statements_root(statements: Sequence[StatementProto]) -> bytes:
+def _statements_root(statements: Sequence[StatementProto]) -> bytes:
     """Merkle root over a block's statements, in body order."""
     return _merkle_root(
         [_hash_leaf(_LEAF_STATEMENT, statement.SerializeToString()) for statement in statements]
@@ -183,7 +183,7 @@ def evidence_link(block: BlockMessageProto) -> Optional[EvidenceLinkProto]:
         previous=JustificationEntryProto(
             justification=justifications[index],
             index=index,
-            path=merkle_path(leaves, index),
+            path=_merkle_path(leaves, index),
         ),
         statements=list(block.body.statements),
     )
@@ -254,7 +254,7 @@ def block_commitment(block: BlockMessageProto) -> BlockCommitmentProto:
         appliedFromScopeRoot=_merkle_root(
             [_hash_leaf(_LEAF_APPLIED_FROM_SCOPE_SIG, sig) for sig in sorted(body.appliedFromScope)]
         ),
-        statementsRoot=statements_root(body.statements),
+        statementsRoot=_statements_root(body.statements),
         mergeBase=body.mergeBase,
         bodyExtraBytes=body.extraBytes,
         sender=block.sender,

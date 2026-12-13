@@ -15,15 +15,15 @@ import pytest
 from f1r3fly.crypto import (
     _justification_leaf,
     _justifications_root_of,
+    _merkle_path,
     _merkle_root,
+    _statements_root,
     blake2b_32,
     block_commitment,
     commitment_hash,
     equivocation_slash,
     evidence_link,
     gen_block_hash_from_block,
-    merkle_path,
-    statements_root,
 )
 from f1r3fly.pb.CasperMessage_pb2 import (
     AttestationProto,
@@ -187,7 +187,7 @@ def _walk(leaf: bytes, path) -> bytes:
 def test_merkle_path_leads_every_leaf_to_the_root(count: int) -> None:
     leaves = [blake2b_32(bytes([i])).digest() for i in range(count)]
     for index, leaf in enumerate(leaves):
-        assert _walk(leaf, merkle_path(leaves, index)) == _merkle_root(leaves)
+        assert _walk(leaf, _merkle_path(leaves, index)) == _merkle_root(leaves)
 
 
 def _linked_previous(link, commitment: BlockCommitmentProto) -> bytes:
@@ -201,7 +201,7 @@ def _linked_previous(link, commitment: BlockCommitmentProto) -> bytes:
     assert entry.justification.validator == commitment.sender
     assert entry.index < link.justificationCount
     assert _walk(_justification_leaf(entry.justification), entry.path) == link.justificationsTree
-    assert statements_root(link.statements) == commitment.statementsRoot
+    assert _statements_root(link.statements) == commitment.statementsRoot
     return entry.justification.latestBlockHash
 
 

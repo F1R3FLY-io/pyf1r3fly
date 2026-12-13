@@ -49,7 +49,7 @@ pyf1r3fly puts it: right after the body's extra bytes.
 |-----|-------|-----------|
 | `protobuf/SOURCE` | f1r3node-rust `b13ed0f55`, the head of PR #1118 (the `ca-canary` protos plus `Status.casperProtocolVersion`), with `CasperMessage.proto` merged with the validator recovery branch `3fd486031` | When `ca-canary` merges the validator recovery change, point `protobuf/SOURCE` at that merge commit. Regenerate only if the merged protos differ. |
 | `.github/node-image.env` | Node commit `d7b4feb0f`, a protocol 1 node | Move it to a protocol 7 node to run the v6 path in the integration tier. |
-| system-integration `pyproject.toml` | pyf1r3fly `4461d72`, before pull requests #17, #18 and #21 | Repin system-integration to `f47c4e5` (promotion #26), which includes them. Remove its unused `ecdsa` dependency at the same time. `CHANGELOG.md` gives the breaking changes. |
+| system-integration `pyproject.toml` | pyf1r3fly `f47c4e5` (promotion #26), block hash scheme v3 | Repin to the block hash scheme v4 commit together with the node's validator recovery change, whose blocks only it verifies. `CHANGELOG.md` gives the breaking changes. |
 
 ## Rules for changes across the repositories
 
