@@ -172,7 +172,7 @@ def test_signing_shard_is_bound_to_the_client_and_uses_existing_fee_reads() -> N
         assert [d.shardId for d in service.deploys] == ["blue", "blue"]
         assert service.status_calls == 2
         service.shard = "green"
-        with pytest.raises(ValueError, match="shard ID differs"):
+        with pytest.raises(ValueError, match="'green' differs from this client's shard 'blue'"):
             client.deploy(key, "Nil")
         with F1r3flyClient(TEST_HOST, port) as other:
             other.deploy(key, "Nil")
@@ -188,7 +188,7 @@ def test_missing_shard_requires_a_pin_and_mismatches_fail_before_submission() ->
         with F1r3flyClient(TEST_HOST, port, shard_id="blue") as pinned:
             pinned.deploy(key, "Nil")
             service.shard = "green"
-            with pytest.raises(ValueError, match="shard ID differs"):
+            with pytest.raises(ValueError, match="'green' differs from this client's shard 'blue'"):
                 pinned.deploy(key, "Nil")
         assert [d.shardId for d in service.deploys] == ["blue"]
 

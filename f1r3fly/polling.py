@@ -232,7 +232,6 @@ def deploy_and_read(
     finalization_timeout: int,
     phlo_limit: Optional[int] = None,
     phlo_price: Optional[int] = None,
-    shard_id: Optional[str] = None,
     *,
     default_phlo_limit: int = DEFAULT_PHLO_LIMIT,
 ) -> tuple:
@@ -257,7 +256,6 @@ def deploy_and_read(
         finalization_timeout: Seconds to wait for canonical-state finalization.
         phlo_limit: Maximum phlo to spend, at most the validator maximum.
         phlo_price: Phlo price per unit, defaulting to the validator minimum.
-        shard_id: Target shard identifier.
         default_phlo_limit: Used, capped at the validator maximum, when
             ``phlo_limit`` is omitted.
 
@@ -277,7 +275,6 @@ def deploy_and_read(
         term=term,
         phlo_price=phlo_price,
         phlo_limit=phlo_limit,
-        shard_id=shard_id,
         default_phlo_limit=default_phlo_limit,
     )
     logger.info("Deployed, deploy_id=%s", deploy_id[:24])
@@ -319,7 +316,6 @@ def deploy_with_fallback(
     phlo_limit: Optional[int] = None,
     phlo_price: Optional[int] = None,
     valid_after_block_no: Optional[int] = None,
-    shard_id: Optional[str] = None,
 ) -> tuple:
     """Submit one signed deploy and look for its inclusion across clients.
 
@@ -339,7 +335,6 @@ def deploy_with_fallback(
         phlo_limit: Maximum phlo to spend, as for ``deploy_and_read``.
         phlo_price: Phlo price per unit, defaulting to the validator minimum.
         valid_after_block_no: If None, auto-filled from the latest block.
-        shard_id: Target shard identifier.
 
     Returns:
         Tuple of (deploy_id, block_info).
@@ -363,9 +358,7 @@ def deploy_with_fallback(
     for i, client in enumerate(clients):
         if proto is None:
             try:
-                price, limit, shard = client.resolve_deploy_parameters(
-                    phlo_price, phlo_limit, shard_id
-                )
+                price, limit, shard = client.resolve_deploy_parameters(phlo_price, phlo_limit)
                 height = valid_after_block_no
                 if height is None:
                     blocks = client.show_blocks(1)

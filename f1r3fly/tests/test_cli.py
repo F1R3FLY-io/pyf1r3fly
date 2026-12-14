@@ -143,7 +143,6 @@ def test_get_vault_addr_from_err():
         (key, "@0!(2)", 10, 200000, 10, 3000),
     ],
 )
-@pytest.mark.parametrize("configured_shard", ["", "blue"])
 def test_sign_deploy(
     key: PrivateKey,
     terms: str,
@@ -151,9 +150,8 @@ def test_sign_deploy(
     phlo_limit: int,
     valid_after_block_no: int,
     timestamp_millis: int,
-    configured_shard: str,
 ):
-    runner = CliRunner(env={"FIREFLY_SHARD_ID": configured_shard})
+    runner = CliRunner(env={"FIREFLY_SHARD_ID": "blue"})
     result = runner.invoke(
         cli,
         [
@@ -186,9 +184,32 @@ def test_sign_deploy(
         validAfterBlockNumber=valid_after_block_no,
         timestamp=timestamp_millis,
         sigAlgorithm="secp256k1",
-        shardId=configured_shard,
+        shardId="blue",
     )
     assert verify_deploy_data(key.get_public_key(), bytes.fromhex(sig["signature"]), data)
+
+
+def test_sign_deploy_requires_a_shard():
+    result = CliRunner().invoke(
+        cli,
+        [
+            "sign-deploy",
+            "--private-key",
+            key.to_hex(),
+            "--term",
+            "Nil",
+            "--phlo-price",
+            1,
+            "--phlo-limit",
+            10000,
+            "--valid-after-block-number",
+            1,
+            "--timestamp",
+            1000,
+        ],
+    )
+    assert result.exit_code == 2
+    assert "--shard-id" in result.output
 
 
 @pytest.mark.parametrize(
@@ -234,6 +255,8 @@ def test_submit_deploy(
                 timestamp_millis,
                 "--sig-algorithm",
                 "secp256k1",
+                "--shard-id",
+                "blue",
                 "--sig",
                 "1111",
                 "--host",

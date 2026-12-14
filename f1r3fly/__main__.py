@@ -58,7 +58,10 @@ def get_vault_addr(ctx: click.core.Context, input_type: str, input: str) -> None
     help="valid after block number, usually used the latest block number",
 )
 @click.option(
-    "--shard-id", envvar="FIREFLY_SHARD_ID", default="", help="Shard ID included in the signature"
+    "--shard-id",
+    envvar="FIREFLY_SHARD_ID",
+    required=True,
+    help="Shard ID included in the signature",
 )
 @click.option("--timestamp", type=int, help="timestamp, unit millisecond")
 @click.option(
@@ -101,7 +104,10 @@ def sign_deploy(
     help="valid after block number, usually used the latest block number",
 )
 @click.option(
-    "--shard-id", envvar="FIREFLY_SHARD_ID", default="", help="Shard ID included in the signature"
+    "--shard-id",
+    envvar="FIREFLY_SHARD_ID",
+    required=True,
+    help="Shard ID included in the signature",
 )
 @click.option("--timestamp", type=int, help="timestamp, unit millisecond")
 @click.option(

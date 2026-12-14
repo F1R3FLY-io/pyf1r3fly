@@ -42,7 +42,7 @@ changes in each `main` commit. `pyproject.toml` lists the dependencies.
 | `websocket.py` | `connect_ws`, `wait_for_events`, `validate_block_event` -- WebSocket `/ws/events` client with event type constants and connection retry |
 | `util.py` | `create_deploy_data`, `sign_deploy_data` -- deploy proto construction and signing |
 
-Connected clients learn the signing shard from the validator status already read for deploy fees. The first successful resolution binds the shard to that client. Create a new client when switching networks, or pin the expected shard with `F1r3flyClient(host, port, shard_id="testnet")`. For the offline `sign-deploy` and matching `submit-deploy` commands, set `FIREFLY_SHARD_ID` once or pass `--shard-id` to both.
+A client signs every deploy for one shard. Pin it with `F1r3flyClient(host, port, shard_id="testnet")`; otherwise the client takes the shard from the validator status it reads for deploy fees, and keeps it. A validator that reports another shard is refused. Create a new client when switching networks. The offline `sign-deploy` and `submit-deploy` commands require `--shard-id` or `FIREFLY_SHARD_ID`, with the same value for both.
 
 ## Quick Start
 

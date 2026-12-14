@@ -12,10 +12,15 @@ They are not pyf1r3fly releases.
 
 ## Unreleased
 
+### Breaking
+
+- The signing shard is set only on the client: `F1r3flyClient(host, port, shard_id=...)` pins it, otherwise the client learns it from the validator. `shard_id` is removed from `deploy`, `deploy_with_vabn_filled`, `deploy_and_read`, `deploy_with_fallback`, `deploy_query_token_metadata`, `VaultAPI` and `PosAPI`.
+- `F1r3flyClient.resolve_deploy_phlo` is removed. `resolve_deploy_parameters` returns the price, limit and shard.
+- `sign-deploy` and `submit-deploy` require `--shard-id` or `FIREFLY_SHARD_ID`.
+
 ### Added
 
 - `CONTRIBUTING.md`, `SECURITY.md` and this changelog.
-- Connected deploy, vault and staking calls discover the signing shard per client session. Offline CLI signing and submission accept `--shard-id` or `FIREFLY_SHARD_ID`.
 
 ## `main` at `f47c4e5` (2026-12-01, promotion #26)
 

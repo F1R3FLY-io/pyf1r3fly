@@ -334,7 +334,6 @@ class F1r3flyClient:
         phlo_price: Optional[int] = None,
         phlo_limit: Optional[int] = None,
         timestamp_millis: int = -1,
-        shard_id: Optional[str] = None,
         *,
         default_phlo_limit: int = DEFAULT_PHLO_LIMIT,
     ) -> str:
@@ -351,7 +350,6 @@ class F1r3flyClient:
             phlo_limit,
             latest_block_num,
             timestamp_millis,
-            shard_id,
             default_phlo_limit=default_phlo_limit,
         )
 
@@ -390,12 +388,11 @@ class F1r3flyClient:
         phlo_limit: Optional[int] = None,
         valid_after_block_no: int = -1,
         timestamp_millis: int = -1,
-        shard_id: Optional[str] = None,
         *,
         default_phlo_limit: int = DEFAULT_PHLO_LIMIT,
     ) -> str:
         price, limit, shard = self.resolve_deploy_parameters(
-            phlo_price, phlo_limit, shard_id, default_phlo_limit
+            phlo_price, phlo_limit, default_phlo_limit
         )
         deploy_data = create_deploy_data(
             key, term, price, limit, valid_after_block_no, timestamp_millis, shard
@@ -494,45 +491,40 @@ class F1r3flyClient:
         """The node's Casper protocol version; 1 when the node does not report it."""
         return casper_protocol_version(self.status())
 
-    def resolve_deploy_phlo(
-        self,
-        price: Optional[int],
-        limit: Optional[int],
-        default_limit: int = DEFAULT_PHLO_LIMIT,
-    ) -> Tuple[int, int]:
-        """Resolve the price and limit to sign for a deploy on this node.
-
-        An omitted ``price`` becomes the node's exact minimum; an explicit
-        price must not be below it. An omitted ``limit`` becomes
-        ``default_limit``, capped at the node's ``maxPhloLimit``; an explicit
-        limit must not exceed that cap.
-
-        Raises:
-            ValueError: If the limit is not a positive int64, the price is
-                not a valid token amount, the price is below the node's
-                minimum, an explicit limit is above the node's maximum, or
-                the node reports a non-positive limit cap.
-        """
-        return self._deploy_phlo_from_status(self.status(), price, limit, default_limit)
-
     def resolve_deploy_parameters(
         self,
         price: Optional[int],
         limit: Optional[int],
-        shard_id: Optional[str] = None,
         default_limit: int = DEFAULT_PHLO_LIMIT,
     ) -> Tuple[int, int, str]:
-        """Use the fee status response to select and verify this connection's signing shard."""
+        """Resolve the price, limit and shard to sign for a deploy on this node.
+
+        An omitted ``price`` becomes the node's exact minimum; an explicit
+        price must not be below it. An omitted ``limit`` becomes
+        ``default_limit``, capped at the node's ``maxPhloLimit``; an explicit
+        limit must not exceed that cap. The shard is the client's pinned or
+        first-resolved shard, which the node must report unchanged.
+
+        Raises:
+            ValueError: If the limit is not a positive int64, the price is
+                not a valid token amount, the price is below the node's
+                minimum, an explicit limit is above the node's maximum, the
+                node reports a non-positive limit cap, or the node reports no
+                shard to an unpinned client or a shard other than the client's.
+        """
         status = self.status()
         price, limit = self._deploy_phlo_from_status(status, price, limit, default_limit)
         with self._shard_lock:
-            shard = self._session_shard or status.shardId or shard_id
-            if not shard or not shard.strip():
-                raise ValueError("Validator did not report a shard ID; configure shard_id")
-            if (status.shardId and status.shardId != shard) or (
-                shard_id is not None and shard_id != shard
-            ):
-                raise ValueError("Deploy shard ID differs from the validator or client session")
+            shard = self._session_shard or status.shardId
+            if not shard:
+                raise ValueError(
+                    "Validator did not report a shard ID; pin one with "
+                    "F1r3flyClient(..., shard_id=...)"
+                )
+            if status.shardId and status.shardId != shard:
+                raise ValueError(
+                    f"Validator shard {status.shardId!r} differs from this client's shard {shard!r}"
+                )
             self._session_shard = shard
         return price, limit, shard
 
