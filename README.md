@@ -31,7 +31,7 @@ changes in each `main` commit. `pyproject.toml` lists the dependencies.
 | Module | Description |
 |--------|-------------|
 | `client.py` | `F1r3flyClient` -- gRPC client for deploys, block and data queries, deploy finalization status, node status and bond status. `casper_protocol_version(status)` and `F1r3flyClient.casper_protocol_version()` give the Casper protocol version of the node. They give 1 when the node does not report it (node `dev`). |
-| `crypto.py` | `PrivateKey`, `PublicKey` -- SECP256k1 keys, signatures and vault addresses. `gen_block_hash_from_block` gives the Merkle block hash of the node (scheme v3). `block_commitment` and `commitment_hash` give the block commitment that slash evidence carries. |
+| `crypto.py` | `PrivateKey`, `PublicKey` -- SECP256k1 keys, signatures and vault addresses. `gen_block_hash_from_block` gives the Merkle block hash of the node (scheme v4). `block_commitment` and `commitment_hash` give the block commitment that slash evidence carries, and `equivocation_slash` builds a slash from two blocks with the evidence link of each. |
 | `par.py` | `par_as_string`, `par_as_int`, `par_as_map`, etc. -- type-safe extraction from Rholang Par protobuf messages |
 | `polling.py` | `poll_until`, `deploy_and_read`, `wait_for_finalized`, `wait_for_deploy_finalized`, `deploy_with_fallback` -- polling and deploy workflow utilities |
 | `deploy.py` | `check_deploy_succeeded`, `check_deploy_errored`, `find_deploy_in_block` -- deploy result inspection |
