@@ -164,18 +164,6 @@ def test_the_block_hash_commits_to_its_floor_and_its_statements() -> None:
     assert commitment_hash(block_commitment(block)) == gen_block_hash_from_block(block)
 
 
-def test_justification_order_does_not_change_the_hash() -> None:
-    block = _populated_block()
-    block.justifications.append(
-        JustificationProto(validator=bytes([1]) * 65, latestBlockHash=bytes([2]) * 32)
-    )
-    reversed_order = BlockMessageProto()
-    reversed_order.CopyFrom(block)
-    reversed_order.ClearField("justifications")
-    reversed_order.justifications.extend(reversed(block.justifications))
-    assert gen_block_hash_from_block(reversed_order) == gen_block_hash_from_block(block)
-
-
 def _walk(leaf: bytes, path) -> bytes:
     for step in path:
         pair = leaf + step.sibling if step.siblingIsRight else step.sibling + leaf

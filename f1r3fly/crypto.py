@@ -68,12 +68,13 @@ def gen_deploys_hash_from_block(block: BlockMessageProto) -> bytes:
 # deploys_root is a Merkle root over user-deploy leaves then system-deploy
 # leaves, in body order. header_preimage carries the header, the body's state
 # fields, the sorted bonds / rejected-deploy / applied-from-scope roots, the
-# justifications root (over the justifications sorted by validator, with their
-# count), the statements root, the finalized floor and the block's metadata,
-# each variable-length field prefixed with its u32 little-endian length. A
-# block the v6 executor built (protocol 7) also carries a v6 body, which the
-# preimage includes after the body's extra bytes; a block without one hashes
-# without it. Changing any constant below changes every block hash.
+# justifications root (over the justifications in block order, which signing
+# sorts by validator, with their count), the statements root, the finalized
+# floor and the block's metadata, each variable-length field prefixed with its
+# u32 little-endian length. A block the v6 executor built (protocol 7) also
+# carries a v6 body, which the preimage includes after the body's extra bytes;
+# a block without one hashes without it. Changing any constant below changes
+# every block hash.
 
 BLOCK_HASH_SCHEME_VERSION = 0x04
 
@@ -147,10 +148,6 @@ def _justification_leaf(justification: JustificationProto) -> bytes:
     )
 
 
-def _sorted_justifications(block: BlockMessageProto) -> List[JustificationProto]:
-    return sorted(block.justifications, key=lambda justification: justification.validator)
-
-
 def _justifications_root_of(count: int, tree: bytes) -> bytes:
     return _hash_leaf(_LEAF_JUSTIFICATION_COUNT, struct.pack("<I", count) + tree)
 
@@ -169,7 +166,7 @@ def evidence_link(block: BlockMessageProto) -> Optional[EvidenceLinkProto]:
 
     Mirrors ``evidence_link`` in the node's ``proto_util.rs``.
     """
-    justifications = _sorted_justifications(block)
+    justifications = list(block.justifications)
     index = next(
         (i for i, j in enumerate(justifications) if j.validator == block.sender),
         None,
@@ -242,7 +239,7 @@ def block_commitment(block: BlockMessageProto) -> BlockCommitmentProto:
         ),
         justificationsRoot=_justifications_root_of(
             len(block.justifications),
-            _merkle_root([_justification_leaf(j) for j in _sorted_justifications(block)]),
+            _merkle_root([_justification_leaf(j) for j in block.justifications]),
         ),
         blockNumber=state.blockNumber,
         rejectedRoot=_merkle_root(
