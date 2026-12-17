@@ -1,6 +1,9 @@
-Blocks a node produced, fetched over P2P while system-integration test_slash.py
-test_equivocation_is_slashed_network_wide ran against a subprocess shard
-(2026-12-12), and encoded again by the client.
+Blocks a node built and hashed in its own casper test network (a temporary
+test that wrote each block's protobuf encoding), at f1r3node-rust
+9c47e83eb512451d81277739c96ee3bb4d3db77f, protocol 1, block hash scheme v4
+with one statements root per statement kind.
 
-user_deploy.bin, slash.bin, committee_handoff.bin
-  f1r3node-rust 3fd486031e987c497b3233145740c0d62a62f777, protocol 1, block hash scheme v4
+user_deploy.bin    a block carrying a user deploy
+committee_handoff.bin  a block carrying a committee handoff statement
+slash.bin          a block slashing an equivocation
+vote.bin           a block carrying leaky-bucket vote statements

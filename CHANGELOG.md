@@ -21,11 +21,21 @@ They are not pyf1r3fly releases.
   Blocks of a node that hashes with scheme v3 no longer verify.
 - `BlockCommitmentProto` and the block body carry the statements root, the
   floor and the statements. A slash's evidence carries a link for each block.
+- The statements root is a root over one root per statement kind, in the
+  node's kind order. An evidence link carries only the recovery commitments and
+  recoveries, and the root of each other kind in `withheldRoots`.
+- `par_value` returns `None` for `Nil`.
+- `Status.minPhloPrice`, `currentEpoch` and `epochLength` are optional.
 
 ### Added
 
 - `CONTRIBUTING.md`, `SECURITY.md` and this changelog.
 - `crypto.equivocation_slash` and `crypto.evidence_link`.
+- The leaky bucket's protobufs: vote statements, the record-votes and
+  resolve-claims system deploys, dishonest-vote slash evidence, and claims.
+- `PosAPI.rejoin_from_ejection`, `get_active_validators`,
+  `get_ejection_evidence`, `get_ejected_validators`, `get_pending_rejoins` and
+  `get_freeze_history`.
 
 ## `main` at `f47c4e5` (2026-12-01, promotion #26)
 
