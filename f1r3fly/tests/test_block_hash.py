@@ -13,11 +13,15 @@ from typing import List
 import pytest
 
 from f1r3fly.crypto import (
+    _EVIDENCE_KINDS,
+    _LEAF_STATEMENT_KINDS,
+    _STATEMENT_KINDS,
+    _hash_leaf,
     _justification_leaf,
     _justifications_root_of,
+    _kind_root,
     _merkle_path,
     _merkle_root,
-    _statements_root,
     blake2b_32,
     block_commitment,
     commitment_hash,
@@ -134,13 +138,13 @@ def _handoff(root_byte: int) -> StatementProto:
 
 def test_empty_block_matches_node_golden_hash() -> None:
     assert gen_block_hash_from_block(_empty_block()).hex() == (
-        "5914bfcf3923b2063d31a7cdfc859caef43fab6626097f0b88dd4b7daab8d84f"
+        "0ab9ef838084011aea085623f944d03c1f9114fb8deb8365b652e08a0adcdffe"
     )
 
 
 def test_populated_block_matches_node_golden_hash() -> None:
     assert gen_block_hash_from_block(_populated_block()).hex() == (
-        "51754d87673458bb9fa7b3d4711333e7b4311c69106c6923ec26e7df647ee761"
+        "9a1f87b5fa2f4a3b705a5c52b555ba2014baa98ec86f3bf0273b96d17d57c096"
     )
 
 
@@ -189,8 +193,22 @@ def _linked_previous(link, commitment: BlockCommitmentProto) -> bytes:
     assert entry.justification.validator == commitment.sender
     assert entry.index < link.justificationCount
     assert _walk(_justification_leaf(entry.justification), entry.path) == link.justificationsTree
-    assert _statements_root(link.statements) == commitment.statementsRoot
+    assert _linked_statements_root(link) == commitment.statementsRoot
     return entry.justification.latestBlockHash
+
+
+def _linked_statements_root(link) -> bytes:
+    """The node's ``linked_statements_root``: the root of each kind the link
+    carries from its statements, and of each other kind from its withheld
+    roots, in kind order."""
+    assert all(s.WhichOneof("statement") in _EVIDENCE_KINDS for s in link.statements)
+    withheld = iter(link.withheldRoots)
+    roots = [
+        _kind_root(link.statements, kind) if kind in _EVIDENCE_KINDS else next(withheld)
+        for kind in _STATEMENT_KINDS
+    ]
+    assert next(withheld, None) is None, "a link withholds a root for every other kind only"
+    return _hash_leaf(_LEAF_STATEMENT_KINDS, b"".join(roots))
 
 
 def test_equivocation_slash_orders_the_blocks_and_links_each() -> None:
@@ -307,6 +325,9 @@ def test_node_fixtures_are_present() -> None:
     assert names, "no node-produced block fixtures"
     assert any(_slashes(_load(n)) for n in names), "no fixture carries a slash"
     assert any(_load(n).body.state.HasField("floor") for n in names), "no fixture has a floor"
+    assert any(
+        s.WhichOneof("statement") == "vote" for n in names for s in _load(n).body.statements
+    ), "no fixture carries a vote"
 
 
 @pytest.mark.parametrize("name", _node_blocks())

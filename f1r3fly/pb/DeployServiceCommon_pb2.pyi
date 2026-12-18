@@ -1108,6 +1108,7 @@ class Status(_message.Message):
     peers: _builtins.int
     nodes: _builtins.int
     minPhloPrice: _builtins.str
+    """The chain's minimum phlo price; absent until casper is up."""
     nativeTokenName: _builtins.str
     """Native token metadata baked into genesis state. Queryable on-chain via
     the TokenMetadata contract at `rho:system:tokenMetadata`.
@@ -1119,6 +1120,7 @@ class Status(_message.Message):
     isReadOnly: _builtins.bool
     isReady: _builtins.bool
     currentEpoch: _builtins.int
+    """The chain's epoch values; absent until casper is up."""
     epochLength: _builtins.int
     latestBlockNumber: _builtins.int
     """Deploy pacing values; absent until casper is up. latestBlockNumber is the
@@ -1148,7 +1150,7 @@ class Status(_message.Message):
         shardId: _builtins.str = ...,
         peers: _builtins.int = ...,
         nodes: _builtins.int = ...,
-        minPhloPrice: _builtins.str = ...,
+        minPhloPrice: _builtins.str | None = ...,
         peerList: _abc.Iterable[Global___PeerInfo] | None = ...,
         nativeTokenName: _builtins.str = ...,
         nativeTokenSymbol: _builtins.str = ...,
@@ -1157,8 +1159,8 @@ class Status(_message.Message):
         isValidator: _builtins.bool = ...,
         isReadOnly: _builtins.bool = ...,
         isReady: _builtins.bool = ...,
-        currentEpoch: _builtins.int = ...,
-        epochLength: _builtins.int = ...,
+        currentEpoch: _builtins.int | None = ...,
+        epochLength: _builtins.int | None = ...,
         latestBlockNumber: _builtins.int | None = ...,
         deployLifespan: _builtins.int | None = ...,
         maxUserDeploysPerBlock: _builtins.int | None = ...,
@@ -1167,14 +1169,18 @@ class Status(_message.Message):
         casperProtocolVersion: _builtins.int | None = ...,
         accountingAuthorityVersion: _builtins.int = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["_casperProtocolVersion", b"_casperProtocolVersion", "_deployLifespan", b"_deployLifespan", "_latestBlockNumber", b"_latestBlockNumber", "_maxParentDepth", b"_maxParentDepth", "_maxPhloLimit", b"_maxPhloLimit", "_maxUserDeploysPerBlock", b"_maxUserDeploysPerBlock", "casperProtocolVersion", b"casperProtocolVersion", "deployLifespan", b"deployLifespan", "latestBlockNumber", b"latestBlockNumber", "maxParentDepth", b"maxParentDepth", "maxPhloLimit", b"maxPhloLimit", "maxUserDeploysPerBlock", b"maxUserDeploysPerBlock", "version", b"version"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_casperProtocolVersion", b"_casperProtocolVersion", "_currentEpoch", b"_currentEpoch", "_deployLifespan", b"_deployLifespan", "_epochLength", b"_epochLength", "_latestBlockNumber", b"_latestBlockNumber", "_maxParentDepth", b"_maxParentDepth", "_maxPhloLimit", b"_maxPhloLimit", "_maxUserDeploysPerBlock", b"_maxUserDeploysPerBlock", "_minPhloPrice", b"_minPhloPrice", "casperProtocolVersion", b"casperProtocolVersion", "currentEpoch", b"currentEpoch", "deployLifespan", b"deployLifespan", "epochLength", b"epochLength", "latestBlockNumber", b"latestBlockNumber", "maxParentDepth", b"maxParentDepth", "maxPhloLimit", b"maxPhloLimit", "maxUserDeploysPerBlock", b"maxUserDeploysPerBlock", "minPhloPrice", b"minPhloPrice", "version", b"version"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["_casperProtocolVersion", b"_casperProtocolVersion", "_deployLifespan", b"_deployLifespan", "_latestBlockNumber", b"_latestBlockNumber", "_maxParentDepth", b"_maxParentDepth", "_maxPhloLimit", b"_maxPhloLimit", "_maxUserDeploysPerBlock", b"_maxUserDeploysPerBlock", "accountingAuthorityVersion", b"accountingAuthorityVersion", "address", b"address", "casperProtocolVersion", b"casperProtocolVersion", "currentEpoch", b"currentEpoch", "deployLifespan", b"deployLifespan", "epochLength", b"epochLength", "isReadOnly", b"isReadOnly", "isReady", b"isReady", "isValidator", b"isValidator", "lastFinalizedBlockNumber", b"lastFinalizedBlockNumber", "latestBlockNumber", b"latestBlockNumber", "maxParentDepth", b"maxParentDepth", "maxPhloLimit", b"maxPhloLimit", "maxUserDeploysPerBlock", b"maxUserDeploysPerBlock", "minPhloPrice", b"minPhloPrice", "nativeTokenDecimals", b"nativeTokenDecimals", "nativeTokenName", b"nativeTokenName", "nativeTokenSymbol", b"nativeTokenSymbol", "networkId", b"networkId", "nodes", b"nodes", "peerList", b"peerList", "peers", b"peers", "shardId", b"shardId", "version", b"version"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_casperProtocolVersion", b"_casperProtocolVersion", "_currentEpoch", b"_currentEpoch", "_deployLifespan", b"_deployLifespan", "_epochLength", b"_epochLength", "_latestBlockNumber", b"_latestBlockNumber", "_maxParentDepth", b"_maxParentDepth", "_maxPhloLimit", b"_maxPhloLimit", "_maxUserDeploysPerBlock", b"_maxUserDeploysPerBlock", "_minPhloPrice", b"_minPhloPrice", "accountingAuthorityVersion", b"accountingAuthorityVersion", "address", b"address", "casperProtocolVersion", b"casperProtocolVersion", "currentEpoch", b"currentEpoch", "deployLifespan", b"deployLifespan", "epochLength", b"epochLength", "isReadOnly", b"isReadOnly", "isReady", b"isReady", "isValidator", b"isValidator", "lastFinalizedBlockNumber", b"lastFinalizedBlockNumber", "latestBlockNumber", b"latestBlockNumber", "maxParentDepth", b"maxParentDepth", "maxPhloLimit", b"maxPhloLimit", "maxUserDeploysPerBlock", b"maxUserDeploysPerBlock", "minPhloPrice", b"minPhloPrice", "nativeTokenDecimals", b"nativeTokenDecimals", "nativeTokenName", b"nativeTokenName", "nativeTokenSymbol", b"nativeTokenSymbol", "networkId", b"networkId", "nodes", b"nodes", "peerList", b"peerList", "peers", b"peers", "shardId", b"shardId", "version", b"version"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     _WhichOneofReturnType__casperProtocolVersion: _TypeAlias = _typing.Literal["casperProtocolVersion"]  # noqa: Y015
     _WhichOneofArgType__casperProtocolVersion: _TypeAlias = _typing.Literal["_casperProtocolVersion", b"_casperProtocolVersion"]  # noqa: Y015
+    _WhichOneofReturnType__currentEpoch: _TypeAlias = _typing.Literal["currentEpoch"]  # noqa: Y015
+    _WhichOneofArgType__currentEpoch: _TypeAlias = _typing.Literal["_currentEpoch", b"_currentEpoch"]  # noqa: Y015
     _WhichOneofReturnType__deployLifespan: _TypeAlias = _typing.Literal["deployLifespan"]  # noqa: Y015
     _WhichOneofArgType__deployLifespan: _TypeAlias = _typing.Literal["_deployLifespan", b"_deployLifespan"]  # noqa: Y015
+    _WhichOneofReturnType__epochLength: _TypeAlias = _typing.Literal["epochLength"]  # noqa: Y015
+    _WhichOneofArgType__epochLength: _TypeAlias = _typing.Literal["_epochLength", b"_epochLength"]  # noqa: Y015
     _WhichOneofReturnType__latestBlockNumber: _TypeAlias = _typing.Literal["latestBlockNumber"]  # noqa: Y015
     _WhichOneofArgType__latestBlockNumber: _TypeAlias = _typing.Literal["_latestBlockNumber", b"_latestBlockNumber"]  # noqa: Y015
     _WhichOneofReturnType__maxParentDepth: _TypeAlias = _typing.Literal["maxParentDepth"]  # noqa: Y015
@@ -1183,10 +1189,16 @@ class Status(_message.Message):
     _WhichOneofArgType__maxPhloLimit: _TypeAlias = _typing.Literal["_maxPhloLimit", b"_maxPhloLimit"]  # noqa: Y015
     _WhichOneofReturnType__maxUserDeploysPerBlock: _TypeAlias = _typing.Literal["maxUserDeploysPerBlock"]  # noqa: Y015
     _WhichOneofArgType__maxUserDeploysPerBlock: _TypeAlias = _typing.Literal["_maxUserDeploysPerBlock", b"_maxUserDeploysPerBlock"]  # noqa: Y015
+    _WhichOneofReturnType__minPhloPrice: _TypeAlias = _typing.Literal["minPhloPrice"]  # noqa: Y015
+    _WhichOneofArgType__minPhloPrice: _TypeAlias = _typing.Literal["_minPhloPrice", b"_minPhloPrice"]  # noqa: Y015
     @_typing.overload
     def WhichOneof(self, oneof_group: _WhichOneofArgType__casperProtocolVersion) -> _WhichOneofReturnType__casperProtocolVersion | None: ...
     @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__currentEpoch) -> _WhichOneofReturnType__currentEpoch | None: ...
+    @_typing.overload
     def WhichOneof(self, oneof_group: _WhichOneofArgType__deployLifespan) -> _WhichOneofReturnType__deployLifespan | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__epochLength) -> _WhichOneofReturnType__epochLength | None: ...
     @_typing.overload
     def WhichOneof(self, oneof_group: _WhichOneofArgType__latestBlockNumber) -> _WhichOneofReturnType__latestBlockNumber | None: ...
     @_typing.overload
@@ -1195,6 +1207,8 @@ class Status(_message.Message):
     def WhichOneof(self, oneof_group: _WhichOneofArgType__maxPhloLimit) -> _WhichOneofReturnType__maxPhloLimit | None: ...
     @_typing.overload
     def WhichOneof(self, oneof_group: _WhichOneofArgType__maxUserDeploysPerBlock) -> _WhichOneofReturnType__maxUserDeploysPerBlock | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__minPhloPrice) -> _WhichOneofReturnType__minPhloPrice | None: ...
 
 Global___Status: _TypeAlias = Status  # noqa: Y015
 
