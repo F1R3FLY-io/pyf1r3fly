@@ -415,11 +415,74 @@ Global___HasWalPayloadProto: _TypeAlias = HasWalPayloadProto  # noqa: Y015
 class ForkChoiceTipRequestProto(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
+    RECOVERYINTENT_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def recoveryIntent(self) -> Global___RecoveryIntentProto:
+        """Present while the sender recovers its validator's sequence after a
+        restore that lost its signing record.
+        """
+
     def __init__(
         self,
+        *,
+        recoveryIntent: Global___RecoveryIntentProto | None = ...,
     ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["recoveryIntent", b"recoveryIntent"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["recoveryIntent", b"recoveryIntent"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___ForkChoiceTipRequestProto: _TypeAlias = ForkChoiceTipRequestProto  # noqa: Y015
+
+@_typing.final
+class RecoveryIntentProto(_message.Message):
+    """A validator's request that peers commit to the last block of its they
+    hold. Signed by the validator over the other fields and the chain id.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    VALIDATOR_FIELD_NUMBER: _builtins.int
+    RECOVERYID_FIELD_NUMBER: _builtins.int
+    ANCHORHASH_FIELD_NUMBER: _builtins.int
+    SIG_FIELD_NUMBER: _builtins.int
+    validator: _builtins.bytes
+    recoveryId: _builtins.bytes
+    anchorHash: _builtins.bytes
+    sig: _builtins.bytes
+    def __init__(
+        self,
+        *,
+        validator: _builtins.bytes = ...,
+        recoveryId: _builtins.bytes = ...,
+        anchorHash: _builtins.bytes = ...,
+        sig: _builtins.bytes = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["anchorHash", b"anchorHash", "recoveryId", b"recoveryId", "sig", b"sig", "validator", b"validator"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___RecoveryIntentProto: _TypeAlias = RecoveryIntentProto  # noqa: Y015
+
+@_typing.final
+class RecoveryStateProto(_message.Message):
+    """The recovery a restore started, kept beside the approved block."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    RECOVERYID_FIELD_NUMBER: _builtins.int
+    ANCHORHASH_FIELD_NUMBER: _builtins.int
+    recoveryId: _builtins.bytes
+    anchorHash: _builtins.bytes
+    def __init__(
+        self,
+        *,
+        recoveryId: _builtins.bytes = ...,
+        anchorHash: _builtins.bytes = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["anchorHash", b"anchorHash", "recoveryId", b"recoveryId"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___RecoveryStateProto: _TypeAlias = RecoveryStateProto  # noqa: Y015
 
 @_typing.final
 class ApprovedBlockCandidateProto(_message.Message):
@@ -516,14 +579,13 @@ class BlockApprovalProto(_message.Message):
 Global___BlockApprovalProto: _TypeAlias = BlockApprovalProto  # noqa: Y015
 
 @_typing.final
-class FinalizedFloorSeedProto(_message.Message):
-    """The anchor's finalized floor and frontier as the responder derived them,
-    so a node restored from that anchor can start deriving forward instead of
-    re-deriving finality from history it will never hold.
+class FinalizedFloorProto(_message.Message):
+    """A block's finalized floor and its own frontier, which every block commits
+    and every validator re-derives, so that a node restored from a block can
+    start deriving forward without history it will never hold.
 
-    Both blocks are named by hash AND number because the receiver needs the
-    numbers before it holds the blocks: they size the download window, and the
-    hashes are useless until the blocks they name are on disk.
+    Both blocks are named by hash AND number because a restoring node needs the
+    numbers before it holds the blocks: they size the download window.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -547,7 +609,7 @@ class FinalizedFloorSeedProto(_message.Message):
     _ClearFieldArgType: _TypeAlias = _typing.Literal["floorHash", b"floorHash", "floorNumber", b"floorNumber", "frontierHash", b"frontierHash", "frontierNumber", b"frontierNumber"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
-Global___FinalizedFloorSeedProto: _TypeAlias = FinalizedFloorSeedProto  # noqa: Y015
+Global___FinalizedFloorProto: _TypeAlias = FinalizedFloorProto  # noqa: Y015
 
 @_typing.final
 class ApprovedBlockProto(_message.Message):
@@ -555,119 +617,28 @@ class ApprovedBlockProto(_message.Message):
 
     CANDIDATE_FIELD_NUMBER: _builtins.int
     SIGS_FIELD_NUMBER: _builtins.int
-    FLOORSEED_FIELD_NUMBER: _builtins.int
+    ANCHORPROOF_FIELD_NUMBER: _builtins.int
     @_builtins.property
     def candidate(self) -> Global___ApprovedBlockCandidateProto: ...
     @_builtins.property
     def sigs(self) -> _containers.RepeatedCompositeFieldContainer[Global___Signature]: ...
     @_builtins.property
-    def floorSeed(self) -> Global___FinalizedFloorSeedProto:
-        """Deliberately here and not on the candidate: the candidate's serialized
-        bytes are the payload the genesis ceremony signs and `Validate::approved_block`
-        re-derives, so a field there would put unsigned peer-supplied data inside
-        the signed envelope. Absent from peers that predate it, which the receiver
-        handles by deferring rather than by assuming a floor.
-        """
+    def anchorProof(self) -> Global___AnchorProofProto:
+        """Absent on genesis, which the pin and the ceremony signatures prove."""
 
     def __init__(
         self,
         *,
         candidate: Global___ApprovedBlockCandidateProto | None = ...,
         sigs: _abc.Iterable[Global___Signature] | None = ...,
-        floorSeed: Global___FinalizedFloorSeedProto | None = ...,
+        anchorProof: Global___AnchorProofProto | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["candidate", b"candidate", "floorSeed", b"floorSeed"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["anchorProof", b"anchorProof", "candidate", b"candidate"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["candidate", b"candidate", "floorSeed", b"floorSeed", "sigs", b"sigs"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["anchorProof", b"anchorProof", "candidate", b"candidate", "sigs", b"sigs"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___ApprovedBlockProto: _TypeAlias = ApprovedBlockProto  # noqa: Y015
-
-@_typing.final
-class FloorCacheRequestProto(_message.Message):
-    """The finalized-floor cache for a set of blocks, shipped so a restored node
-    receives finality for its window instead of re-deriving it from history it
-    does not keep. Values are pure functions of the named blocks, computed by
-    the responder when it validated them; trust is the same class as the
-    approved block itself — the peer that chose your anchor.
-    """
-
-    DESCRIPTOR: _descriptor.Descriptor
-
-    HASHES_FIELD_NUMBER: _builtins.int
-    @_builtins.property
-    def hashes(self) -> _containers.RepeatedScalarFieldContainer[_builtins.bytes]: ...
-    def __init__(
-        self,
-        *,
-        hashes: _abc.Iterable[_builtins.bytes] | None = ...,
-    ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["hashes", b"hashes"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-
-Global___FloorCacheRequestProto: _TypeAlias = FloorCacheRequestProto  # noqa: Y015
-
-@_typing.final
-class FloorCacheEntryProto(_message.Message):
-    DESCRIPTOR: _descriptor.Descriptor
-
-    BLOCKHASH_FIELD_NUMBER: _builtins.int
-    FLOORHASH_FIELD_NUMBER: _builtins.int
-    FRONTIERHASH_FIELD_NUMBER: _builtins.int
-    blockHash: _builtins.bytes
-    floorHash: _builtins.bytes
-    frontierHash: _builtins.bytes
-    def __init__(
-        self,
-        *,
-        blockHash: _builtins.bytes = ...,
-        floorHash: _builtins.bytes = ...,
-        frontierHash: _builtins.bytes = ...,
-    ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["blockHash", b"blockHash", "floorHash", b"floorHash", "frontierHash", b"frontierHash"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-
-Global___FloorCacheEntryProto: _TypeAlias = FloorCacheEntryProto  # noqa: Y015
-
-@_typing.final
-class FloorCacheResponseProto(_message.Message):
-    DESCRIPTOR: _descriptor.Descriptor
-
-    ENTRIES_FIELD_NUMBER: _builtins.int
-    GENESISHASH_FIELD_NUMBER: _builtins.int
-    GENESISBLOCK_FIELD_NUMBER: _builtins.int
-    genesisHash: _builtins.bytes
-    """The shard's genesis block hash (empty when the responder does not hold
-    it). A truncated requester holds no height-0 block but must seed
-    newly-bonded latest-message slots with the same network-uniform genesis
-    sentinel every ceremony node derives locally. Same trust class as the
-    entries: the peer that chose the anchor.
-    """
-    @_builtins.property
-    def entries(self) -> _containers.RepeatedCompositeFieldContainer[Global___FloorCacheEntryProto]: ...
-    @_builtins.property
-    def genesisBlock(self) -> Global___BlockMessageProto:
-        """The genesis block itself (absent when the responder does not hold it).
-        Hash-addressed: the receiver verifies it against genesisHash before
-        storing, so the field carries no trust of its own. Holding genesis makes
-        a truncated node's latest-message structures identical to a ceremony
-        node's — the newly-bonded sentinel points at it and the propose snapshot
-        dereferences every slot.
-        """
-
-    def __init__(
-        self,
-        *,
-        entries: _abc.Iterable[Global___FloorCacheEntryProto] | None = ...,
-        genesisHash: _builtins.bytes = ...,
-        genesisBlock: Global___BlockMessageProto | None = ...,
-    ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["genesisBlock", b"genesisBlock"]  # noqa: Y015
-    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["entries", b"entries", "genesisBlock", b"genesisBlock", "genesisHash", b"genesisHash"]  # noqa: Y015
-    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-
-Global___FloorCacheResponseProto: _TypeAlias = FloorCacheResponseProto  # noqa: Y015
 
 @_typing.final
 class ApprovedBlockRequestProto(_message.Message):
@@ -1186,6 +1157,8 @@ class BlockCommitmentProto(_message.Message):
     SIG_FIELD_NUMBER: _builtins.int
     JUSTIFICATIONSROOT_FIELD_NUMBER: _builtins.int
     V6_FIELD_NUMBER: _builtins.int
+    STATEMENTSROOT_FIELD_NUMBER: _builtins.int
+    FLOOR_FIELD_NUMBER: _builtins.int
     preStateHash: _builtins.bytes
     postStateHash: _builtins.bytes
     bondsRoot: _builtins.bytes
@@ -1202,10 +1175,13 @@ class BlockCommitmentProto(_message.Message):
     deploysRoot: _builtins.bytes
     sig: _builtins.bytes
     justificationsRoot: _builtins.bytes
+    statementsRoot: _builtins.bytes
     @_builtins.property
     def header(self) -> Global___HeaderProto: ...
     @_builtins.property
     def v6(self) -> Global___V6BodyProto: ...
+    @_builtins.property
+    def floor(self) -> Global___FinalizedFloorProto: ...
     def __init__(
         self,
         *,
@@ -1227,51 +1203,468 @@ class BlockCommitmentProto(_message.Message):
         sig: _builtins.bytes = ...,
         justificationsRoot: _builtins.bytes = ...,
         v6: Global___V6BodyProto | None = ...,
+        statementsRoot: _builtins.bytes = ...,
+        floor: Global___FinalizedFloorProto | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["header", b"header", "v6", b"v6"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["floor", b"floor", "header", b"header", "v6", b"v6"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["appliedFromScopeRoot", b"appliedFromScopeRoot", "blockNumber", b"blockNumber", "bodyExtraBytes", b"bodyExtraBytes", "bondsRoot", b"bondsRoot", "deploysRoot", b"deploysRoot", "extraBytes", b"extraBytes", "header", b"header", "justificationsRoot", b"justificationsRoot", "mergeBase", b"mergeBase", "postStateHash", b"postStateHash", "preStateHash", b"preStateHash", "rejectedRoot", b"rejectedRoot", "sender", b"sender", "seqNum", b"seqNum", "shardId", b"shardId", "sig", b"sig", "sigAlgorithm", b"sigAlgorithm", "v6", b"v6"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["appliedFromScopeRoot", b"appliedFromScopeRoot", "blockNumber", b"blockNumber", "bodyExtraBytes", b"bodyExtraBytes", "bondsRoot", b"bondsRoot", "deploysRoot", b"deploysRoot", "extraBytes", b"extraBytes", "floor", b"floor", "header", b"header", "justificationsRoot", b"justificationsRoot", "mergeBase", b"mergeBase", "postStateHash", b"postStateHash", "preStateHash", b"preStateHash", "rejectedRoot", b"rejectedRoot", "sender", b"sender", "seqNum", b"seqNum", "shardId", b"shardId", "sig", b"sig", "sigAlgorithm", b"sigAlgorithm", "statementsRoot", b"statementsRoot", "v6", b"v6"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___BlockCommitmentProto: _TypeAlias = BlockCommitmentProto  # noqa: Y015
 
 @_typing.final
 class SlashSystemDeployDataProto(_message.Message):
-    """Two blocks one sender signed at one sequence number, ordered by block hash."""
+    """A slash's evidence: either two blocks one sender signed at one sequence
+    number, ordered by block hash, each with the previous block it names and the
+    statements it carries; or, in `lie`, a recovery commitment its own signer's
+    blocks prove false.
+    """
 
     DESCRIPTOR: _descriptor.Descriptor
 
     ISSUERPUBLICKEY_FIELD_NUMBER: _builtins.int
     FIRST_FIELD_NUMBER: _builtins.int
     SECOND_FIELD_NUMBER: _builtins.int
+    FIRSTLINK_FIELD_NUMBER: _builtins.int
+    SECONDLINK_FIELD_NUMBER: _builtins.int
+    LIE_FIELD_NUMBER: _builtins.int
     issuerPublicKey: _builtins.bytes
     @_builtins.property
     def first(self) -> Global___BlockCommitmentProto: ...
     @_builtins.property
     def second(self) -> Global___BlockCommitmentProto: ...
+    @_builtins.property
+    def firstLink(self) -> Global___EvidenceLinkProto: ...
+    @_builtins.property
+    def secondLink(self) -> Global___EvidenceLinkProto: ...
+    @_builtins.property
+    def lie(self) -> Global___LyingCommitmentEvidenceProto: ...
     def __init__(
         self,
         *,
         issuerPublicKey: _builtins.bytes = ...,
         first: Global___BlockCommitmentProto | None = ...,
         second: Global___BlockCommitmentProto | None = ...,
+        firstLink: Global___EvidenceLinkProto | None = ...,
+        secondLink: Global___EvidenceLinkProto | None = ...,
+        lie: Global___LyingCommitmentEvidenceProto | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["first", b"first", "second", b"second"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["first", b"first", "firstLink", b"firstLink", "lie", b"lie", "second", b"second", "secondLink", b"secondLink"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["first", b"first", "issuerPublicKey", b"issuerPublicKey", "second", b"second"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["first", b"first", "firstLink", b"firstLink", "issuerPublicKey", b"issuerPublicKey", "lie", b"lie", "second", b"second", "secondLink", b"secondLink"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___SlashSystemDeployDataProto: _TypeAlias = SlashSystemDeployDataProto  # noqa: Y015
 
 @_typing.final
+class LyingCommitmentEvidenceProto(_message.Message):
+    """A block whose new recovery commitment names a block of its target below a
+    later block of the target's chain that the committer's own previous block
+    cited, or that its own floor finalized.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    BLOCK_FIELD_NUMBER: _builtins.int
+    PREVIOUS_FIELD_NUMBER: _builtins.int
+    CITED_FIELD_NUMBER: _builtins.int
+    FLOORPATH_FIELD_NUMBER: _builtins.int
+    ABOVE_FIELD_NUMBER: _builtins.int
+    NAMED_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def block(self) -> Global___LinkedBlockProto: ...
+    @_builtins.property
+    def previous(self) -> Global___LinkedBlockProto:
+        """The committer's previous block; absent when the block names genesis."""
+
+    @_builtins.property
+    def cited(self) -> Global___JustificationEntryProto:
+        """The contradiction: the previous block's entry naming the later block, or
+        the parent path from the block's floor down to it.
+        """
+
+    @_builtins.property
+    def floorPath(self) -> _containers.RepeatedCompositeFieldContainer[Global___BlockCommitmentProto]: ...
+    @_builtins.property
+    def above(self) -> _containers.RepeatedCompositeFieldContainer[Global___LinkedBlockProto]:
+        """The target's chains, by previous block, from the later block and from the
+        committed block down to where they meet.
+        """
+
+    @_builtins.property
+    def named(self) -> _containers.RepeatedCompositeFieldContainer[Global___LinkedBlockProto]: ...
+    def __init__(
+        self,
+        *,
+        block: Global___LinkedBlockProto | None = ...,
+        previous: Global___LinkedBlockProto | None = ...,
+        cited: Global___JustificationEntryProto | None = ...,
+        floorPath: _abc.Iterable[Global___BlockCommitmentProto] | None = ...,
+        above: _abc.Iterable[Global___LinkedBlockProto] | None = ...,
+        named: _abc.Iterable[Global___LinkedBlockProto] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["block", b"block", "cited", b"cited", "previous", b"previous"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["above", b"above", "block", b"block", "cited", b"cited", "floorPath", b"floorPath", "named", b"named", "previous", b"previous"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___LyingCommitmentEvidenceProto: _TypeAlias = LyingCommitmentEvidenceProto  # noqa: Y015
+
+@_typing.final
+class LinkedBlockProto(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    BLOCK_FIELD_NUMBER: _builtins.int
+    LINK_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def block(self) -> Global___BlockCommitmentProto: ...
+    @_builtins.property
+    def link(self) -> Global___EvidenceLinkProto: ...
+    def __init__(
+        self,
+        *,
+        block: Global___BlockCommitmentProto | None = ...,
+        link: Global___EvidenceLinkProto | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["block", b"block", "link", b"link"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["block", b"block", "link", b"link"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___LinkedBlockProto: _TypeAlias = LinkedBlockProto  # noqa: Y015
+
+@_typing.final
+class EvidenceLinkProto(_message.Message):
+    """The entry of a block's justifications that names its sender's previous
+    block, proven under the justifications root, and every statement the block
+    carries, which its statements root commits.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    JUSTIFICATIONCOUNT_FIELD_NUMBER: _builtins.int
+    JUSTIFICATIONSTREE_FIELD_NUMBER: _builtins.int
+    PREVIOUS_FIELD_NUMBER: _builtins.int
+    STATEMENTS_FIELD_NUMBER: _builtins.int
+    justificationCount: _builtins.int
+    justificationsTree: _builtins.bytes
+    @_builtins.property
+    def previous(self) -> Global___JustificationEntryProto: ...
+    @_builtins.property
+    def statements(self) -> _containers.RepeatedCompositeFieldContainer[Global___StatementProto]: ...
+    def __init__(
+        self,
+        *,
+        justificationCount: _builtins.int = ...,
+        justificationsTree: _builtins.bytes = ...,
+        previous: Global___JustificationEntryProto | None = ...,
+        statements: _abc.Iterable[Global___StatementProto] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["previous", b"previous"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["justificationCount", b"justificationCount", "justificationsTree", b"justificationsTree", "previous", b"previous", "statements", b"statements"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___EvidenceLinkProto: _TypeAlias = EvidenceLinkProto  # noqa: Y015
+
+@_typing.final
 class CloseBlockSystemDeployDataProto(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
+    HANDOFFRECORD_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def handoffRecord(self) -> Global___HandoffRecordProto:
+        """Set in the block that records a committee handoff into PoS."""
+
     def __init__(
         self,
+        *,
+        handoffRecord: Global___HandoffRecordProto | None = ...,
     ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["handoffRecord", b"handoffRecord"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["handoffRecord", b"handoffRecord"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___CloseBlockSystemDeployDataProto: _TypeAlias = CloseBlockSystemDeployDataProto  # noqa: Y015
+
+@_typing.final
+class HandoffRecordProto(_message.Message):
+    """The committee for `epoch`, and the blocks in which a quorum of the
+    committee before it handed it off.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    EPOCH_FIELD_NUMBER: _builtins.int
+    COMMITTEE_FIELD_NUMBER: _builtins.int
+    COMMITMENTS_FIELD_NUMBER: _builtins.int
+    UNHEARD_FIELD_NUMBER: _builtins.int
+    HANDOFFPROOFS_FIELD_NUMBER: _builtins.int
+    epoch: _builtins.int
+    @_builtins.property
+    def committee(self) -> _containers.RepeatedCompositeFieldContainer[Global___BondProto]: ...
+    @_builtins.property
+    def commitments(self) -> _containers.RepeatedCompositeFieldContainer[Global___BlockCommitmentProto]: ...
+    @_builtins.property
+    def unheard(self) -> _containers.RepeatedCompositeFieldContainer[Global___UnheardProto]:
+        """Members of the committee before that no signer had heard from, left out
+        of the stake the record is weighed against.
+        """
+
+    @_builtins.property
+    def handoffProofs(self) -> _containers.RepeatedCompositeFieldContainer[Global___StatementProofProto]:
+        """Per commitment, in order: the path proving the handoff is among the
+        statements its statements root commits.
+        """
+
+    def __init__(
+        self,
+        *,
+        epoch: _builtins.int = ...,
+        committee: _abc.Iterable[Global___BondProto] | None = ...,
+        commitments: _abc.Iterable[Global___BlockCommitmentProto] | None = ...,
+        unheard: _abc.Iterable[Global___UnheardProto] | None = ...,
+        handoffProofs: _abc.Iterable[Global___StatementProofProto] | None = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["commitments", b"commitments", "committee", b"committee", "epoch", b"epoch", "handoffProofs", b"handoffProofs", "unheard", b"unheard"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___HandoffRecordProto: _TypeAlias = HandoffRecordProto  # noqa: Y015
+
+@_typing.final
+class StatementProofProto(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    INDEX_FIELD_NUMBER: _builtins.int
+    PATH_FIELD_NUMBER: _builtins.int
+    index: _builtins.int
+    @_builtins.property
+    def path(self) -> _containers.RepeatedCompositeFieldContainer[Global___MerkleStepProto]: ...
+    def __init__(
+        self,
+        *,
+        index: _builtins.int = ...,
+        path: _abc.Iterable[Global___MerkleStepProto] | None = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["index", b"index", "path", b"path"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___StatementProofProto: _TypeAlias = StatementProofProto  # noqa: Y015
+
+@_typing.final
+class AnchorProofProto(_message.Message):
+    """Evidence that an approved block after genesis is on the chain whose
+    genesis a joiner pins: the committees from genesis on, and blocks in which a
+    quorum of the anchor's committee built on it.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    GENESIS_FIELD_NUMBER: _builtins.int
+    GENESISBONDS_FIELD_NUMBER: _builtins.int
+    WITNESSES_FIELD_NUMBER: _builtins.int
+    UNHEARD_FIELD_NUMBER: _builtins.int
+    LASTRECORDEPOCH_FIELD_NUMBER: _builtins.int
+    lastRecordEpoch: _builtins.int
+    """The epoch of the latest handoff record at or below the anchor's floor
+    epoch, 0 when there is none; the joiner fetches the records up to it with
+    HandoffRecordsRequestProto.
+    """
+    @_builtins.property
+    def genesis(self) -> Global___BlockCommitmentProto:
+        """Rebuilds the genesis hash; its bonds root commits `genesisBonds`."""
+
+    @_builtins.property
+    def genesisBonds(self) -> _containers.RepeatedCompositeFieldContainer[Global___BondProto]: ...
+    @_builtins.property
+    def witnesses(self) -> _containers.RepeatedCompositeFieldContainer[Global___WitnessPathProto]: ...
+    @_builtins.property
+    def unheard(self) -> _containers.RepeatedCompositeFieldContainer[Global___UnheardProto]:
+        """Members of the anchor's committee that no witness had heard from, one
+        proof per witness in the same order.
+        """
+
+    def __init__(
+        self,
+        *,
+        genesis: Global___BlockCommitmentProto | None = ...,
+        genesisBonds: _abc.Iterable[Global___BondProto] | None = ...,
+        witnesses: _abc.Iterable[Global___WitnessPathProto] | None = ...,
+        unheard: _abc.Iterable[Global___UnheardProto] | None = ...,
+        lastRecordEpoch: _builtins.int = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["genesis", b"genesis"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["genesis", b"genesis", "genesisBonds", b"genesisBonds", "lastRecordEpoch", b"lastRecordEpoch", "unheard", b"unheard", "witnesses", b"witnesses"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___AnchorProofProto: _TypeAlias = AnchorProofProto  # noqa: Y015
+
+@_typing.final
+class HandoffRecordsRequestProto(_message.Message):
+    """Asks for the handoff records of epochs above `afterEpoch`, up to `upToEpoch`."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    AFTEREPOCH_FIELD_NUMBER: _builtins.int
+    UPTOEPOCH_FIELD_NUMBER: _builtins.int
+    afterEpoch: _builtins.int
+    upToEpoch: _builtins.int
+    def __init__(
+        self,
+        *,
+        afterEpoch: _builtins.int = ...,
+        upToEpoch: _builtins.int = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["afterEpoch", b"afterEpoch", "upToEpoch", b"upToEpoch"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___HandoffRecordsRequestProto: _TypeAlias = HandoffRecordsRequestProto  # noqa: Y015
+
+@_typing.final
+class HandoffRecordsResponseProto(_message.Message):
+    """Handoff records in ascending epoch order, a bounded page; empty when none
+    is left in the range asked for.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    RECORDS_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def records(self) -> _containers.RepeatedCompositeFieldContainer[Global___HandoffRecordProto]: ...
+    def __init__(
+        self,
+        *,
+        records: _abc.Iterable[Global___HandoffRecordProto] | None = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["records", b"records"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___HandoffRecordsResponseProto: _TypeAlias = HandoffRecordsResponseProto  # noqa: Y015
+
+@_typing.final
+class WitnessPathProto(_message.Message):
+    """A block its sender signed, then each block down a chain of parents to the
+    anchor itself or to one whose parents include it.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    BLOCKS_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def blocks(self) -> _containers.RepeatedCompositeFieldContainer[Global___BlockCommitmentProto]: ...
+    def __init__(
+        self,
+        *,
+        blocks: _abc.Iterable[Global___BlockCommitmentProto] | None = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["blocks", b"blocks"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___WitnessPathProto: _TypeAlias = WitnessPathProto  # noqa: Y015
+
+@_typing.final
+class UnheardProto(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    VALIDATOR_FIELD_NUMBER: _builtins.int
+    PROOFS_FIELD_NUMBER: _builtins.int
+    validator: _builtins.bytes
+    @_builtins.property
+    def proofs(self) -> _containers.RepeatedCompositeFieldContainer[Global___UnheardProofProto]:
+        """One per commitment, in the same order."""
+
+    def __init__(
+        self,
+        *,
+        validator: _builtins.bytes = ...,
+        proofs: _abc.Iterable[Global___UnheardProofProto] | None = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["proofs", b"proofs", "validator", b"validator"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___UnheardProto: _TypeAlias = UnheardProto  # noqa: Y015
+
+@_typing.final
+class UnheardProofProto(_message.Message):
+    """Proof from one commitment's justifications that a validator is not heard
+    from: its entry names the genesis block, or two neighbouring entries leave
+    no place for it.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    JUSTIFICATIONCOUNT_FIELD_NUMBER: _builtins.int
+    JUSTIFICATIONSTREE_FIELD_NUMBER: _builtins.int
+    BELOW_FIELD_NUMBER: _builtins.int
+    ABOVE_FIELD_NUMBER: _builtins.int
+    justificationCount: _builtins.int
+    justificationsTree: _builtins.bytes
+    @_builtins.property
+    def below(self) -> Global___JustificationEntryProto: ...
+    @_builtins.property
+    def above(self) -> Global___JustificationEntryProto: ...
+    def __init__(
+        self,
+        *,
+        justificationCount: _builtins.int = ...,
+        justificationsTree: _builtins.bytes = ...,
+        below: Global___JustificationEntryProto | None = ...,
+        above: Global___JustificationEntryProto | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["above", b"above", "below", b"below"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["above", b"above", "below", b"below", "justificationCount", b"justificationCount", "justificationsTree", b"justificationsTree"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___UnheardProofProto: _TypeAlias = UnheardProofProto  # noqa: Y015
+
+@_typing.final
+class JustificationEntryProto(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    JUSTIFICATION_FIELD_NUMBER: _builtins.int
+    INDEX_FIELD_NUMBER: _builtins.int
+    PATH_FIELD_NUMBER: _builtins.int
+    index: _builtins.int
+    @_builtins.property
+    def justification(self) -> Global___JustificationProto: ...
+    @_builtins.property
+    def path(self) -> _containers.RepeatedCompositeFieldContainer[Global___MerkleStepProto]: ...
+    def __init__(
+        self,
+        *,
+        justification: Global___JustificationProto | None = ...,
+        index: _builtins.int = ...,
+        path: _abc.Iterable[Global___MerkleStepProto] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["justification", b"justification"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["index", b"index", "justification", b"justification", "path", b"path"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___JustificationEntryProto: _TypeAlias = JustificationEntryProto  # noqa: Y015
+
+@_typing.final
+class MerkleStepProto(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    SIBLING_FIELD_NUMBER: _builtins.int
+    SIBLINGISRIGHT_FIELD_NUMBER: _builtins.int
+    sibling: _builtins.bytes
+    siblingIsRight: _builtins.bool
+    def __init__(
+        self,
+        *,
+        sibling: _builtins.bytes = ...,
+        siblingIsRight: _builtins.bool = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["sibling", b"sibling", "siblingIsRight", b"siblingIsRight"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___MerkleStepProto: _TypeAlias = MerkleStepProto  # noqa: Y015
 
 @_typing.final
 class SystemDeployDataProto(_message.Message):
@@ -1337,6 +1730,7 @@ class BodyProto(_message.Message):
     APPLIEDFROMSCOPE_FIELD_NUMBER: _builtins.int
     MERGEBASE_FIELD_NUMBER: _builtins.int
     V6_FIELD_NUMBER: _builtins.int
+    STATEMENTS_FIELD_NUMBER: _builtins.int
     extraBytes: _builtins.bytes
     mergeBase: _builtins.bytes
     """The block whose committed state this block's pre-state derives from:
@@ -1367,6 +1761,12 @@ class BodyProto(_message.Message):
 
     @_builtins.property
     def v6(self) -> Global___V6BodyProto: ...
+    @_builtins.property
+    def statements(self) -> _containers.RepeatedCompositeFieldContainer[Global___StatementProto]:
+        """Statements the sender makes by signing the block. They carry no state
+        effect; each kind is judged against the block's finalized floor.
+        """
+
     def __init__(
         self,
         *,
@@ -1378,10 +1778,11 @@ class BodyProto(_message.Message):
         appliedFromScope: _abc.Iterable[_builtins.bytes] | None = ...,
         mergeBase: _builtins.bytes = ...,
         v6: Global___V6BodyProto | None = ...,
+        statements: _abc.Iterable[Global___StatementProto] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["state", b"state", "v6", b"v6"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["appliedFromScope", b"appliedFromScope", "deploys", b"deploys", "extraBytes", b"extraBytes", "mergeBase", b"mergeBase", "rejectedDeploys", b"rejectedDeploys", "state", b"state", "systemDeploys", b"systemDeploys", "v6", b"v6"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["appliedFromScope", b"appliedFromScope", "deploys", b"deploys", "extraBytes", b"extraBytes", "mergeBase", b"mergeBase", "rejectedDeploys", b"rejectedDeploys", "state", b"state", "statements", b"statements", "systemDeploys", b"systemDeploys", "v6", b"v6"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___BodyProto: _TypeAlias = BodyProto  # noqa: Y015
@@ -1427,6 +1828,130 @@ class V6BodyProto(_message.Message):
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___V6BodyProto: _TypeAlias = V6BodyProto  # noqa: Y015
+
+@_typing.final
+class StatementProto(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    COMMITTEEHANDOFF_FIELD_NUMBER: _builtins.int
+    RECOVERYCOMMITMENT_FIELD_NUMBER: _builtins.int
+    RECOVERY_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def committeeHandoff(self) -> Global___CommitteeHandoffProto: ...
+    @_builtins.property
+    def recoveryCommitment(self) -> Global___RecoveryCommitmentProto: ...
+    @_builtins.property
+    def recovery(self) -> Global___RecoveryProto: ...
+    def __init__(
+        self,
+        *,
+        committeeHandoff: Global___CommitteeHandoffProto | None = ...,
+        recoveryCommitment: Global___RecoveryCommitmentProto | None = ...,
+        recovery: Global___RecoveryProto | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["committeeHandoff", b"committeeHandoff", "recovery", b"recovery", "recoveryCommitment", b"recoveryCommitment", "statement", b"statement"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["committeeHandoff", b"committeeHandoff", "recovery", b"recovery", "recoveryCommitment", b"recoveryCommitment", "statement", b"statement"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType_statement: _TypeAlias = _typing.Literal["committeeHandoff", "recoveryCommitment", "recovery"]  # noqa: Y015
+    _WhichOneofArgType_statement: _TypeAlias = _typing.Literal["statement", b"statement"]  # noqa: Y015
+    def WhichOneof(self, oneof_group: _WhichOneofArgType_statement) -> _WhichOneofReturnType_statement | None: ...
+
+Global___StatementProto: _TypeAlias = StatementProto  # noqa: Y015
+
+@_typing.final
+class RecoveryProto(_message.Message):
+    """A recovering validator's first block after a restore: it continues above
+    `recoveredTo`, the highest block of it its committers held. Valid only on
+    a quorum of their commitments, weighed as finality weighs stake.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    RECOVERYID_FIELD_NUMBER: _builtins.int
+    RECOVEREDTO_FIELD_NUMBER: _builtins.int
+    UNHEARD_FIELD_NUMBER: _builtins.int
+    recoveryId: _builtins.bytes
+    recoveredTo: _builtins.bytes
+    """Empty when no committer held a block of the validator."""
+    @_builtins.property
+    def unheard(self) -> _containers.RepeatedCompositeFieldContainer[Global___UnheardProto]:
+        """Committee members no committer had heard from, one proof per committer
+        in the order of the block's justifications that carry a commitment.
+        """
+
+    def __init__(
+        self,
+        *,
+        recoveryId: _builtins.bytes = ...,
+        recoveredTo: _builtins.bytes = ...,
+        unheard: _abc.Iterable[Global___UnheardProto] | None = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["recoveredTo", b"recoveredTo", "recoveryId", b"recoveryId", "unheard", b"unheard"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___RecoveryProto: _TypeAlias = RecoveryProto  # noqa: Y015
+
+@_typing.final
+class RecoveryCommitmentProto(_message.Message):
+    """A committer's promise to a validator recovering its sequence after a
+    restore: the last block of it the committer held when it first promised.
+    Restated in each of the committer's blocks while it is live.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    TARGET_FIELD_NUMBER: _builtins.int
+    RECOVERYID_FIELD_NUMBER: _builtins.int
+    LATESTHASH_FIELD_NUMBER: _builtins.int
+    LATESTSEQ_FIELD_NUMBER: _builtins.int
+    SINCEEPOCH_FIELD_NUMBER: _builtins.int
+    target: _builtins.bytes
+    recoveryId: _builtins.bytes
+    latestHash: _builtins.bytes
+    """Empty when the committer held no block of the target."""
+    latestSeq: _builtins.int
+    sinceEpoch: _builtins.int
+    """The epoch of the block that first made the promise; it lapses at the
+    end of the epoch after this one.
+    """
+    def __init__(
+        self,
+        *,
+        target: _builtins.bytes = ...,
+        recoveryId: _builtins.bytes = ...,
+        latestHash: _builtins.bytes = ...,
+        latestSeq: _builtins.int = ...,
+        sinceEpoch: _builtins.int = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["latestHash", b"latestHash", "latestSeq", b"latestSeq", "recoveryId", b"recoveryId", "sinceEpoch", b"sinceEpoch", "target", b"target"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___RecoveryCommitmentProto: _TypeAlias = RecoveryCommitmentProto  # noqa: Y015
+
+@_typing.final
+class CommitteeHandoffProto(_message.Message):
+    """The committee for `epoch`, as picked at the epoch change before it, named
+    by the Merkle root of its bonds (the block bonds root's scheme). Made by a
+    member of the current committee when the next committee differs from it.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    EPOCH_FIELD_NUMBER: _builtins.int
+    COMMITTEEROOT_FIELD_NUMBER: _builtins.int
+    epoch: _builtins.int
+    committeeRoot: _builtins.bytes
+    def __init__(
+        self,
+        *,
+        epoch: _builtins.int = ...,
+        committeeRoot: _builtins.bytes = ...,
+    ) -> None: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["committeeRoot", b"committeeRoot", "epoch", b"epoch"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+
+Global___CommitteeHandoffProto: _TypeAlias = CommitteeHandoffProto  # noqa: Y015
 
 @_typing.final
 class RejectedDeployProto(_message.Message):
@@ -1488,6 +2013,7 @@ class RChainStateProto(_message.Message):
     POSTSTATEHASH_FIELD_NUMBER: _builtins.int
     BONDS_FIELD_NUMBER: _builtins.int
     BLOCKNUMBER_FIELD_NUMBER: _builtins.int
+    FLOOR_FIELD_NUMBER: _builtins.int
     preStateHash: _builtins.bytes
     """hash of the tuplespace contents before new deploys"""
     postStateHash: _builtins.bytes
@@ -1499,6 +2025,10 @@ class RChainStateProto(_message.Message):
         (which will be part of the tuplespace in the real implementation).
         """
 
+    @_builtins.property
+    def floor(self) -> Global___FinalizedFloorProto:
+        """Absent only in genesis, which is its own floor."""
+
     def __init__(
         self,
         *,
@@ -1506,8 +2036,11 @@ class RChainStateProto(_message.Message):
         postStateHash: _builtins.bytes = ...,
         bonds: _abc.Iterable[Global___BondProto] | None = ...,
         blockNumber: _builtins.int = ...,
+        floor: Global___FinalizedFloorProto | None = ...,
     ) -> None: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["blockNumber", b"blockNumber", "bonds", b"bonds", "postStateHash", b"postStateHash", "preStateHash", b"preStateHash"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["floor", b"floor"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["blockNumber", b"blockNumber", "bonds", b"bonds", "floor", b"floor", "postStateHash", b"postStateHash", "preStateHash", b"preStateHash"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
 
 Global___RChainStateProto: _TypeAlias = RChainStateProto  # noqa: Y015

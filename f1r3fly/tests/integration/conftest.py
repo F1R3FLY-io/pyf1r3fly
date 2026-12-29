@@ -122,6 +122,7 @@ def standalone_node(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Standa
     ]
     env = dict(os.environ)
     env.setdefault("OPENAI_ENABLED", "false")
+    env["SIGNING_RECORD_PATH"] = str(root / "signing" / "record")
     with open(node.log_path, "wb") as log:
         process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
     try:
