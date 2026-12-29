@@ -12,9 +12,20 @@ They are not pyf1r3fly releases.
 
 ## Unreleased
 
+### Breaking
+
+- `gen_block_hash_from_block` and `commitment_hash` follow the node's block
+  hash scheme v4. The hash commits to the justifications in block order, which
+  signing sorts by validator, with their count, to the block's statements and to
+  its finalized floor.
+  Blocks of a node that hashes with scheme v3 no longer verify.
+- `BlockCommitmentProto` and the block body carry the statements root, the
+  floor and the statements. A slash's evidence carries a link for each block.
+
 ### Added
 
 - `CONTRIBUTING.md`, `SECURITY.md` and this changelog.
+- `crypto.equivocation_slash` and `crypto.evidence_link`.
 
 ## `main` at `f47c4e5` (2026-12-01, promotion #26)
 
