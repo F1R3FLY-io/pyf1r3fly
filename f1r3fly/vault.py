@@ -95,9 +95,8 @@ def render_contract_template(template: str, substitutions: Mapping[str, str]) ->
 
 
 class VaultAPI:
-    def __init__(self, client: F1r3flyClient, shard_id: str = "root"):
+    def __init__(self, client: F1r3flyClient):
         self.client = client
-        self.shard_id = shard_id
 
     def get_balance(self, vault_addr: str, block_hash: str = "") -> int:
         """Query vault balance via exploratory deploy (readonly nodes only)."""
@@ -137,7 +136,6 @@ class VaultAPI:
             finalization_timeout,
             phlo_limit=phlo_limit,
             phlo_price=phlo_price,
-            shard_id=self.shard_id,
             default_phlo_limit=TRANSFER_PHLO_LIMIT,
         )
         return par_as_int(pars[0])
@@ -173,7 +171,6 @@ class VaultAPI:
             contract,
             phlo_price,
             phlo_limit,
-            shard_id=self.shard_id,
             default_phlo_limit=TRANSFER_PHLO_LIMIT,
         )
 
@@ -204,7 +201,6 @@ class VaultAPI:
             contract,
             phlo_price,
             phlo_limit,
-            shard_id=self.shard_id,
             default_phlo_limit=TRANSFER_PHLO_LIMIT,
         )
 
@@ -244,6 +240,5 @@ class VaultAPI:
             contract,
             phlo_price,
             phlo_limit,
-            shard_id=self.shard_id,
             default_phlo_limit=TRANSFER_PHLO_LIMIT,
         )

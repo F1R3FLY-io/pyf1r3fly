@@ -155,9 +155,8 @@ def render_contract_template(template: str, substitutions: Mapping[str, str]) ->
 
 
 class PosAPI:
-    def __init__(self, client: F1r3flyClient, shard_id: str = "root"):
+    def __init__(self, client: F1r3flyClient):
         self.client = client
-        self.shard_id = shard_id
 
     # ── Mutating deploys (signed by the acting validator's key) ──────────
 
@@ -182,7 +181,6 @@ class PosAPI:
             contract,
             phlo_price,
             phlo_limit,
-            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
@@ -201,7 +199,6 @@ class PosAPI:
             contract,
             phlo_price,
             phlo_limit,
-            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
@@ -220,7 +217,6 @@ class PosAPI:
             contract,
             phlo_price,
             phlo_limit,
-            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
@@ -240,7 +236,6 @@ class PosAPI:
             contract,
             phlo_price,
             phlo_limit,
-            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
@@ -263,7 +258,6 @@ class PosAPI:
             contract,
             phlo_price,
             phlo_limit,
-            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 
@@ -288,7 +282,6 @@ class PosAPI:
             contract,
             phlo_price,
             phlo_limit,
-            shard_id=self.shard_id,
             default_phlo_limit=BOND_PHLO_LIMIT,
         )
 

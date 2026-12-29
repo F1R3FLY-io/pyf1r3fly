@@ -84,7 +84,7 @@ def test_par_as_map_with_byte_array_keys():
 def test_bond_term_substitutes_amount():
     client = Mock()
     client.deploy_with_vabn_filled.return_value = "deadbeef"
-    api = PosAPI(client, shard_id="root")
+    api = PosAPI(client)
     did = api.bond(Mock(), 200)
     assert did == "deadbeef"
     contract = client.deploy_with_vabn_filled.call_args.args[1]

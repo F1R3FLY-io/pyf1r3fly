@@ -10,7 +10,7 @@ from typing import Tuple
 
 import pytest
 
-from .node import BOOTSTRAP_KEY, SHARD_ID, StandaloneNode
+from .node import BOOTSTRAP_KEY, StandaloneNode
 
 
 def _deploy_and_finalize(node: StandaloneNode, code: str) -> Tuple[str, str, int]:
@@ -20,13 +20,12 @@ def _deploy_and_finalize(node: StandaloneNode, code: str) -> Tuple[str, str, int
     """
     with node.client() as client:
         lfb = client.last_finalized_block()
-        # The client signs the node's minimum price and caps the limit at the
-        # node's maxPhloLimit (resolve_deploy_phlo).
+        # The client signs the node's minimum price and shard and caps the
+        # limit at the node's maxPhloLimit (resolve_deploy_parameters).
         deploy_id = client.deploy(
             BOOTSTRAP_KEY,
             code,
             valid_after_block_no=max(0, lfb.blockInfo.blockNumber - 1),
-            shard_id=SHARD_ID,
             default_phlo_limit=1_000_000,
         )
 

@@ -14,6 +14,9 @@ They are not pyf1r3fly releases.
 
 ### Breaking
 
+- The signing shard is set only on the client: `F1r3flyClient(host, port, shard_id=...)` pins it, otherwise the client learns it from the validator. `shard_id` is removed from `deploy`, `deploy_with_vabn_filled`, `deploy_and_read`, `deploy_with_fallback`, `deploy_query_token_metadata`, `VaultAPI` and `PosAPI`.
+- `F1r3flyClient.resolve_deploy_phlo` is removed. `resolve_deploy_parameters` returns the price, limit and shard.
+- `sign-deploy` and `submit-deploy` require `--shard-id` or `FIREFLY_SHARD_ID`.
 - `gen_block_hash_from_block` and `commitment_hash` follow the node's block
   hash scheme v4. The hash commits to the justifications in block order, which
   signing sorts by validator, with their count, to the block's statements and to

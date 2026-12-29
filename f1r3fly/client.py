@@ -1,5 +1,6 @@
 import logging
 import re
+from threading import Lock
 from types import TracebackType
 from typing import (
     Any,
@@ -282,7 +283,13 @@ class F1r3flyClient:
         grpc_options: Optional[Tuple[Tuple[str, Union[str, int]], ...]] = None,
         compress: bool = False,
         timeout: float = 30.0,
+        *,
+        shard_id: Optional[str] = None,
     ):
+        if shard_id is not None and not shard_id.strip():
+            raise ValueError("Configured shard ID must be nonempty")
+        self._session_shard = shard_id
+        self._shard_lock = Lock()
         compression = grpc.Compression.Gzip if compress else None
         self.channel = grpc.insecure_channel("{}:{}".format(host, port), grpc_options, compression)
         self._deploy_stub = DeployServiceStub(self.channel)
@@ -327,7 +334,6 @@ class F1r3flyClient:
         phlo_price: Optional[int] = None,
         phlo_limit: Optional[int] = None,
         timestamp_millis: int = -1,
-        shard_id: str = "",
         *,
         default_phlo_limit: int = DEFAULT_PHLO_LIMIT,
     ) -> str:
@@ -344,7 +350,6 @@ class F1r3flyClient:
             phlo_limit,
             latest_block_num,
             timestamp_millis,
-            shard_id,
             default_phlo_limit=default_phlo_limit,
         )
 
@@ -383,13 +388,14 @@ class F1r3flyClient:
         phlo_limit: Optional[int] = None,
         valid_after_block_no: int = -1,
         timestamp_millis: int = -1,
-        shard_id: str = "",
         *,
         default_phlo_limit: int = DEFAULT_PHLO_LIMIT,
     ) -> str:
-        price, limit = self.resolve_deploy_phlo(phlo_price, phlo_limit, default_phlo_limit)
+        price, limit, shard = self.resolve_deploy_parameters(
+            phlo_price, phlo_limit, default_phlo_limit
+        )
         deploy_data = create_deploy_data(
-            key, term, price, limit, valid_after_block_no, timestamp_millis, shard_id
+            key, term, price, limit, valid_after_block_no, timestamp_millis, shard
         )
         return self.send_deploy(deploy_data)
 
@@ -485,25 +491,47 @@ class F1r3flyClient:
         """The node's Casper protocol version; 1 when the node does not report it."""
         return casper_protocol_version(self.status())
 
-    def resolve_deploy_phlo(
+    def resolve_deploy_parameters(
         self,
         price: Optional[int],
         limit: Optional[int],
         default_limit: int = DEFAULT_PHLO_LIMIT,
-    ) -> Tuple[int, int]:
-        """Resolve the price and limit to sign for a deploy on this node.
+    ) -> Tuple[int, int, str]:
+        """Resolve the price, limit and shard to sign for a deploy on this node.
 
         An omitted ``price`` becomes the node's exact minimum; an explicit
         price must not be below it. An omitted ``limit`` becomes
         ``default_limit``, capped at the node's ``maxPhloLimit``; an explicit
-        limit must not exceed that cap.
+        limit must not exceed that cap. The shard is the client's pinned or
+        first-resolved shard, which the node must report unchanged.
 
         Raises:
             ValueError: If the limit is not a positive int64, the price is
                 not a valid token amount, the price is below the node's
-                minimum, an explicit limit is above the node's maximum, or
-                the node reports a non-positive limit cap.
+                minimum, an explicit limit is above the node's maximum, the
+                node reports a non-positive limit cap, or the node reports no
+                shard to an unpinned client or a shard other than the client's.
         """
+        status = self.status()
+        price, limit = self._deploy_phlo_from_status(status, price, limit, default_limit)
+        with self._shard_lock:
+            shard = self._session_shard or status.shardId
+            if not shard:
+                raise ValueError(
+                    "Validator did not report a shard ID; pin one with "
+                    "F1r3flyClient(..., shard_id=...)"
+                )
+            if status.shardId and status.shardId != shard:
+                raise ValueError(
+                    f"Validator shard {status.shardId!r} differs from this client's shard {shard!r}"
+                )
+            self._session_shard = shard
+        return price, limit, shard
+
+    @staticmethod
+    def _deploy_phlo_from_status(
+        status: Status, price: Optional[int], limit: Optional[int], default_limit: int
+    ) -> Tuple[int, int]:
         requested = default_limit if limit is None else limit
         if (
             isinstance(requested, bool)
@@ -511,7 +539,6 @@ class F1r3flyClient:
             or not 0 < requested < 2**63
         ):
             raise ValueError("Phlo limit must be a positive int64")
-        status = self.status()
         minimum = token_amount.parse(status.minPhloPrice)
         if price is None:
             price = minimum
