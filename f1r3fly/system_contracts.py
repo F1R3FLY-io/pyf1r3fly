@@ -94,7 +94,6 @@ def deploy_query_token_metadata(
     finalization_timeout: int,
     phlo_limit: Optional[int] = None,
     phlo_price: Optional[int] = None,
-    shard_id: str = "root",
 ) -> TokenMetadata:
     """Query all native token metadata via a real deploy.
 
@@ -120,7 +119,6 @@ def deploy_query_token_metadata(
         finalization_timeout,
         phlo_limit=phlo_limit,
         phlo_price=phlo_price,
-        shard_id=shard_id,
     )
     elements = par_as_tuple(pars[0])
     if len(elements) != 3:
