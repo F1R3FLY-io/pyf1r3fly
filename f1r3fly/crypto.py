@@ -89,6 +89,7 @@ _LEAF_BOND = 0x15
 _LEAF_JUSTIFICATION = 0x16
 _LEAF_STATEMENT = 0x17
 _LEAF_JUSTIFICATION_COUNT = 0x18
+_LEAF_STATEMENT_KINDS = 0x19
 # Not a leaf domain: it marks the v6 body inside the header preimage, so it may
 # equal a leaf byte.
 _V6_BODY_MARKER = 0x16
@@ -152,17 +153,36 @@ def _justifications_root_of(count: int, tree: bytes) -> bytes:
     return _hash_leaf(_LEAF_JUSTIFICATION_COUNT, struct.pack("<I", count) + tree)
 
 
-def _statements_root(statements: Sequence[StatementProto]) -> bytes:
-    """Merkle root over a block's statements, in body order."""
+# Statement kinds in the node's kind order (``StatementKind::ALL``), and those
+# slash evidence reads, which an evidence link carries whole.
+_STATEMENT_KINDS = ("committeeHandoff", "recoveryCommitment", "recovery", "vote")
+_EVIDENCE_KINDS = frozenset(("recoveryCommitment", "recovery"))
+
+
+def _kind_root(statements: Sequence[StatementProto], kind: str) -> bytes:
+    """Merkle root over the statements of ``kind``, in body order."""
     return _merkle_root(
-        [_hash_leaf(_LEAF_STATEMENT, statement.SerializeToString()) for statement in statements]
+        [
+            _hash_leaf(_LEAF_STATEMENT, statement.SerializeToString())
+            for statement in statements
+            if statement.WhichOneof("statement") == kind
+        ]
+    )
+
+
+def _statements_root(statements: Sequence[StatementProto]) -> bytes:
+    """The root over each statement kind's root, in kind order."""
+    return _hash_leaf(
+        _LEAF_STATEMENT_KINDS,
+        b"".join(_kind_root(statements, kind) for kind in _STATEMENT_KINDS),
     )
 
 
 def evidence_link(block: BlockMessageProto) -> Optional[EvidenceLinkProto]:
     """The proof, from ``block``'s justifications and body, of the previous
-    block its sender names and of the statements it carries; ``None`` for a
-    block that does not name its sender.
+    block its sender names and of the statements slash evidence reads, with
+    the root of each other kind; ``None`` for a block that does not name its
+    sender.
 
     Mirrors ``evidence_link`` in the node's ``proto_util.rs``.
     """
@@ -182,7 +202,16 @@ def evidence_link(block: BlockMessageProto) -> Optional[EvidenceLinkProto]:
             index=index,
             path=_merkle_path(leaves, index),
         ),
-        statements=list(block.body.statements),
+        statements=[
+            statement
+            for statement in block.body.statements
+            if statement.WhichOneof("statement") in _EVIDENCE_KINDS
+        ],
+        withheldRoots=[
+            _kind_root(block.body.statements, kind)
+            for kind in _STATEMENT_KINDS
+            if kind not in _EVIDENCE_KINDS
+        ],
     )
 
 
