@@ -72,7 +72,7 @@ def submission_client(
             return FindDeployResponse(error=ServiceError(messages=["Deploy not found"]))
 
         def status(self, request, context):
-            return StatusResponse(status=Status(minPhloPrice="1"))
+            return StatusResponse(status=Status(minPhloPrice="1", shardId="blue"))
 
         def getBlocks(self, request, context):
             yield BlockInfoResponse(blockInfo=LightBlockInfo(blockNumber=3))
